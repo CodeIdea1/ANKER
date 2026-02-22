@@ -1,0 +1,142 @@
+.container {
+  position: relative;
+  min-height: 600px;
+  overflow: hidden;
+  width: 95%;
+  border-radius: 20px;
+  margin: auto;
+  margin-top: 100px;
+}
+
+.backgroundVideo {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: 0;
+  transition: opacity 0.5s ease;
+}
+
+.content {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 40px;
+  padding: 80px 40px;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+}
+
+.mainTitle {
+  font-size: 2.5rem;
+  font-weight: bold;
+  margin-bottom: 30px;
+  color: #000;
+}
+
+.lensOptions {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 40px 0;
+}
+
+.lensOptions li {
+  font-size: 1.2rem;
+  padding: 15px 0;
+  cursor: pointer;
+  border-bottom: 1px solid #e0e0e0;
+  transition: color 0.4s cubic-bezier(0.4, 0, 0.2, 1), border-bottom 0.4s cubic-bezier(0.4, 0, 0.2, 1), transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  color: #666;
+  font-weight: 600;
+}
+
+.lensOptions li:hover {
+  color: #000;
+}
+
+.lensOptions li.active {
+  color: #000;
+  border-bottom: 2px solid #000;
+  transform: translateX(5px);
+}
+
+.discoverButton {
+  background-color: #000;
+  color: #fff;
+  padding: 15px 30px;
+  border: none;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  align-self: flex-start;
+}
+
+.discoverButton:hover {
+  background-color: #333;
+  transform: translateY(-2px);
+}
+
+.video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 10px;
+}
+
+.contentTitle {
+  font-size: 2rem;
+  font-weight: bold;
+  margin-bottom: 20px;
+  color: #000;
+}
+
+.contentDescription {
+  font-size: 1.1rem;
+  line-height: 1.6;
+  color: #333;
+  margin-bottom: 30px;
+}
+
+.shopButton {
+  background-color: #000;
+  color: #fff;
+  padding: 15px 30px;
+  border: none;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  align-self: flex-start;
+}
+
+.shopButton:hover {
+  background-color: #333;
+  transform: translateY(-2px);
+}
+
+@media (max-width: 1024px) {
+  .content {
+    grid-template-columns: 1fr;
+    gap: 30px;
+  }
+}
+
+@media (max-width: 768px) {
+  .container:has(.lensOptions li:last-child.active) .contentDescription {
+    color: #fff;
+  }
+  
+  .container:has(.lensOptions li:last-child.active) .lensOptions li:not(.active) {
+    color: #fff;
+    border-bottom-color: rgba(255, 255, 255, 0.3);
+  }
+}
