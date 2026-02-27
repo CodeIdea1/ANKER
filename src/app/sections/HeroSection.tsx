@@ -54,7 +54,7 @@ const HeroSection = () => {
   }, []);
 
   return (
-    <section className={styles.heroSection}>
+    <section className={`${styles.heroSection} section`}>
       <div className={styles.sliderContainer}>
         <div ref={sliderRef} className={styles.slider}>
           {[...slides, ...slides, ...slides, ...slides].map((text, index) => (

@@ -39,7 +39,7 @@ export default function RameAdvisor() {
   }, []);
 
   return (
-    <section className={styles.container}>
+    <section className={`${styles.container} section`}>
       <div className={styles.background}></div>
       <div className={styles.content}>
         <h2 className={styles.title}>New! Now get speedy prescription delivery.</h2>

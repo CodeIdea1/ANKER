@@ -51,7 +51,7 @@ export default function InsuranceMadeEasy() {
   }, []);
 
   return (
-    <section ref={containerRef} className={styles.container}>
+    <section ref={containerRef} className={`${styles.container} section`}>
       <div className={styles.imageColumn}>
         <img ref={imageRef} src="/GL_HP_restyle_insurance_D_M.avif" alt="Insurance" className={styles.mainImage} />
       </div>

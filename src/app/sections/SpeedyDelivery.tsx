@@ -38,7 +38,7 @@ export default function SpeedyDelivery() {
   }, []);
 
   return (
-    <section ref={containerRef} className={styles.container}>
+    <section ref={containerRef} className={`${styles.container} section`}>
       <div ref={bgRef} className={styles.background}></div>
       <div ref={contentRef} className={styles.content}>
         <h2 className={styles.title}>Ray-Ban and Oakley Meta AI Glasses Are Here</h2>

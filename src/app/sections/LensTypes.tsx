@@ -65,7 +65,7 @@ export default function LensTypes() {
   }, [selected]);
 
   return (
-    <section className={styles.container}>
+    <section className={`${styles.container} section`}>
       <video 
         ref={video1Ref}
         className={styles.backgroundVideo}

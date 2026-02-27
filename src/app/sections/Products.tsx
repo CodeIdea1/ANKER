@@ -114,7 +114,7 @@ export default function Products() {
   }, []);
 
   return (
-    <section className={styles.container}>
+    <section className={`${styles.container} section`}>
       <h2 ref={titleRef} className={styles.title}>Must-Haves Looks</h2>
       <div className={styles.swiperContainer}>
         <button className={`${styles.navButton} ${styles.navPrev}`}>
