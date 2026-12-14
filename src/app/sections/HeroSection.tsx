@@ -5,23 +5,16 @@ import type { CSSProperties, ReactNode } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
-import { Big_Shoulders, Instrument_Serif, DM_Sans } from 'next/font/google';
+import { Sora, Inter } from 'next/font/google';
 import styles from '../styles/HeroSection.module.css';
 
-const fontDisplay = Big_Shoulders({
+const fontDisplay = Sora({
   subsets: ['latin'],
-  weight: ['700', '800', '900'],
+  weight: ['300', '600', '700'],
   variable: '--font-display',
   display: 'swap',
 });
-const fontSerif = Instrument_Serif({
-  subsets: ['latin'],
-  weight: '400',
-  style: ['normal', 'italic'],
-  variable: '--font-serif',
-  display: 'swap',
-});
-const fontSans = DM_Sans({
+const fontSans = Inter({
   subsets: ['latin'],
   weight: ['400', '500', '600'],
   variable: '--font-sans',
@@ -32,6 +25,7 @@ gsap.registerPlugin(ScrollTrigger);
 ScrollTrigger.config({ ignoreMobileResize: true });
 
 const FRAME_COUNT = 361;
+// لازم تساوي أبعاد ملفات الفريمات الفعلية. لو صدّرتها بدقة أعلى (مثلاً 2560x1440) غيّر الرقمين هنا
 const FRAME_WIDTH = 1920;
 const FRAME_HEIGHT = 1080;
 
@@ -50,11 +44,10 @@ const MAX_DECODES = 3;
 // عدد الفريمات اللي لازم تتحمل قبل ما اللودر يفتح
 const PRELOAD_TARGET = 30;
 
-// أقصى كثافة بكسل للكانفاس (للحفاظ على أعلى جودة بدون إهدار الذاكرة)
+// أقصى كثافة بكسل للكانفاس
 const MAX_DPR = 2;
 
-const BRAND = 'ANKER'; // غيّر اسم البراند هنا
-const SEASON = 'Prime Series — 165W Power Bank';
+const BRAND = 'ANKER';
 
 const frameUrl = (index: number) =>
   `/hero-frames/hero-${String(index).padStart(3, '0')}.webp`;
@@ -140,11 +133,18 @@ function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
   );
 }
 
+/* ---------- شريط المواصفات في الافتتاحية ---------- */
+
+const INTRO_CHIPS = [
+  { value: '165W', label: 'Total output' },
+  { value: '24,000mAh', label: 'Capacity' },
+  { value: '3 ports', label: 'Charge at once' },
+];
+
 /* ---------- مراحل المحتوى ---------- */
 /* start / end = نسبة السكرول من 0 إلى 1
-   pin  = مكان النقطة على الشوز (% من الشاشة)
-   fill = امتلاء شريط المواصفة (0 إلى 100)
-   الأرقام أمثلة، استبدلها ببيانات المنتج الحقيقية */
+   pin  = مكان النقطة على المنتج (% من الشاشة)
+   fill = امتلاء شريط المواصفة (0 إلى 100) */
 
 type Stat = { value: number; suffix: string; label: string; fill: number };
 type Feature = { icon: IconName; title: string; desc: string };
@@ -152,6 +152,7 @@ type Chapter = {
   start: number;
   end: number;
   side: 'left' | 'right';
+  icon: IconName;
   eyebrow: string;
   title: string;
   accent: string;
@@ -167,6 +168,7 @@ const CHAPTERS: Chapter[] = [
     start: 0.08,
     end: 0.29,
     side: 'right',
+    icon: 'bolt',
     eyebrow: 'Power',
     title: '165W.',
     accent: 'Full speed.',
@@ -174,7 +176,7 @@ const CHAPTERS: Chapter[] = [
     stats: [
       { value: 165, suffix: 'W', label: 'Total output', fill: 100 },
       { value: 140, suffix: 'W', label: 'USB-C max', fill: 85 },
-      { value: 50, suffix: 'min', label: '0→50% MacBook', fill: 50 },
+      { value: 50, suffix: 'min', label: '0 to 50% MacBook', fill: 50 },
     ],
     features: [
       { icon: 'bolt', title: '140W USB-C port', desc: 'Fastest laptop charging available' },
@@ -187,10 +189,11 @@ const CHAPTERS: Chapter[] = [
     start: 0.33,
     end: 0.55,
     side: 'left',
+    icon: 'layers',
     eyebrow: 'Capacity',
     title: '24,000mAh.',
     accent: 'All day.',
-    text: 'Enough charge for 4× iPhone 15 Pro, 1.5× MacBook Air, and your AirPods — all from a single pack before your next outlet.',
+    text: 'Enough charge for 4× iPhone 15 Pro, 1.5× MacBook Air, and your AirPods, all from a single pack before your next outlet.',
     stats: [
       { value: 24000, suffix: 'mAh', label: 'Capacity', fill: 100 },
       { value: 4, suffix: '×', label: 'iPhone charges', fill: 80 },
@@ -207,6 +210,7 @@ const CHAPTERS: Chapter[] = [
     start: 0.59,
     end: 0.8,
     side: 'right',
+    icon: 'shield',
     eyebrow: 'Design',
     title: 'Built for',
     accent: 'the bag.',
@@ -227,10 +231,11 @@ const CHAPTERS: Chapter[] = [
     start: 0.84,
     end: 1,
     side: 'left',
+    icon: 'sparkle',
     eyebrow: 'Ready',
     title: 'Power your',
     accent: 'everything.',
-    text: 'From the airport lounge to the job site. The Anker 165W is the last power bank you\'ll ever need to buy.',
+    text: "From the airport lounge to the job site. The Anker 165W is the last power bank you'll ever need to buy.",
     stats: [
       { value: 165, suffix: 'W', label: 'Peak output', fill: 100 },
       { value: 24, suffix: 'h', label: 'Avg. device runtime', fill: 96 },
@@ -250,6 +255,7 @@ const k = (n: number, extra: CSSProperties = {}) =>
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
 const easeInOut = (t: number) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+const fmt = (n: number) => n.toLocaleString('en-US');
 
 export default function HeroSection() {
   const sectionRef = useRef<HTMLElement>(null);
@@ -263,7 +269,6 @@ export default function HeroSection() {
   const loaderRef = useRef<HTMLDivElement>(null);
   const loaderBarRef = useRef<HTMLDivElement>(null);
   const loaderNumRef = useRef<HTMLSpanElement>(null);
-  const topbarRef = useRef<HTMLElement>(null);
   const bottombarRef = useRef<HTMLElement>(null);
   const introRef = useRef<HTMLDivElement>(null);
   const hintRef = useRef<HTMLDivElement>(null);
@@ -286,7 +291,7 @@ export default function HeroSection() {
     let ready = false;
     let activeSeg = -2;
 
-    // أبعاد الكانفاس = أبعاد الـ section الفعلية × كثافة البكسل (أعلى جودة ممكنة)
+    // أبعاد الكانفاس = أبعاد الـ section الفعلية × كثافة البكسل
     const fitCanvas = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
       const w = Math.round(section.clientWidth * dpr);
@@ -305,7 +310,10 @@ export default function HeroSection() {
       const dh = canvas.height;
       const srcRatio = FRAME_WIDTH / FRAME_HEIGHT;
       const dstRatio = dw / dh;
-      let sx = 0, sy = 0, sw = FRAME_WIDTH, sh = FRAME_HEIGHT;
+      let sx = 0,
+        sy = 0,
+        sw = FRAME_WIDTH,
+        sh = FRAME_HEIGHT;
       if (srcRatio > dstRatio) {
         sw = Math.round(FRAME_HEIGHT * dstRatio);
         sx = Math.round((FRAME_WIDTH - sw) / 2);
@@ -323,10 +331,9 @@ export default function HeroSection() {
     const failed = new Set<number>();
     const abort = new AbortController();
 
-    const clampIndex = (value: number) =>
-      Math.min(FRAME_COUNT - 1, Math.max(0, value));
+    const clampIndex = (value: number) => Math.min(FRAME_COUNT - 1, Math.max(0, value));
 
-    /* ---------- سكرول ناعم: التنعيم الوحيد في كل المنظومة ---------- */
+    /* ---------- سكرول ناعم ---------- */
 
     const lenis = new Lenis({ lerp: 0.09, smoothWheel: true });
     lenis.stop(); // مقفول لحد ما اللودر يخلص
@@ -344,9 +351,8 @@ export default function HeroSection() {
     const introFades = introEl ? Array.from(introEl.querySelectorAll('[data-ifade]')) : [];
     const hintIn = { v: 0 };
 
-    // يبدأ مكبّر قليلاً وينتهي عند 1 بالضبط: الصورة تغطي السيكشن بالكامل بدون حواف
     gsap.set(stage, { scale: 1.06 });
-    gsap.set([topbarRef.current, bottombarRef.current], { opacity: 0 });
+    gsap.set(bottombarRef.current, { opacity: 0 });
     gsap.set(introLines, { yPercent: 110 });
     gsap.set(introFades, { opacity: 0 });
 
@@ -392,8 +398,7 @@ export default function HeroSection() {
 
       // الفريم المطلوب مش جاهز: نعرض أقرب فريم جاهز بشرط يكون أقرب من المعروض
       let best = -1;
-      let bestDistance =
-        renderedFrame < 0 ? Infinity : Math.abs(renderedFrame - wanted);
+      let bestDistance = renderedFrame < 0 ? Infinity : Math.abs(renderedFrame - wanted);
 
       bitmaps.forEach((_, index) => {
         const distance = Math.abs(index - wanted);
@@ -452,11 +457,22 @@ export default function HeroSection() {
       }
     };
 
+    // فك الفريم بدقته الأصلية بدون أي resize
+    const decodeBlob = async (blob: Blob) => {
+      try {
+        return await createImageBitmap(blob, {
+          colorSpaceConversion: 'none',
+          premultiplyAlpha: 'none',
+        });
+      } catch {
+        return await createImageBitmap(blob);
+      }
+    };
+
     const startDecode = async (index: number, blob: Blob) => {
       decoding.add(index);
       try {
-        // بدون أي resize: الفريم بدقته الأصلية الكاملة
-        const bitmap = await createImageBitmap(blob);
+        const bitmap = await decodeBlob(blob);
         if (disposed) {
           bitmap.close();
           return;
@@ -509,7 +525,7 @@ export default function HeroSection() {
       }
     }
 
-    /* ---------- الافتتاحية (مرة واحدة بالوقت، مش مربوطة بالسكرول) ---------- */
+    /* ---------- الافتتاحية (مرة واحدة بالوقت) ---------- */
 
     let revealTl: gsap.core.Timeline | null = null;
 
@@ -519,11 +535,12 @@ export default function HeroSection() {
         .timeline({ defaults: { ease: 'power3.out' } })
         .to(loaderRef.current, { yPercent: -100, duration: 1.1, ease: 'power4.inOut' }, 0.1)
         .set(loaderRef.current, { display: 'none' })
-        // scale: 1 = الصورة تملأ السيكشن بالكامل (كان 0.95 وبيسبب حواف سوداء)
         .to(stage, { scale: 1, duration: 2.2, ease: 'power2.out' }, 0.1)
+        // بعد ما يوصل لـ 1 نشيل الـ transform خالص عشان الصورة تتعرض بدون أي إعادة معالجة
+        .set(stage, { clearProps: 'transform' }, 2.4)
         .to(introLines, { yPercent: 0, duration: 1.1, stagger: 0.12, ease: 'power4.out' }, 0.7)
         .to(introFades, { opacity: 1, duration: 0.9, stagger: 0.1 }, 1.1)
-        .to([topbarRef.current, bottombarRef.current], { opacity: 1, duration: 1 }, 1.0)
+        .to(bottombarRef.current, { opacity: 1, duration: 1 }, 1.0)
         .to(hintIn, { v: 1, duration: 0.8 }, 1.6);
     };
 
@@ -634,7 +651,7 @@ export default function HeroSection() {
         // العدّادات (نفس توقيت مجموعة المواصفات في الـ CSS)
         const pStats = easeOut(clamp01((tin - 4 * 0.07) * 1.97));
         counters[i].forEach(({ el, target }) => {
-          const text = String(Math.round(target * pStats));
+          const text = fmt(Math.round(target * pStats));
           if (el.textContent !== text) el.textContent = text;
         });
 
@@ -749,7 +766,7 @@ export default function HeroSection() {
   return (
     <section
       ref={sectionRef}
-      className={`${fontDisplay.variable} ${fontSerif.variable} ${fontSans.variable} ${styles.heroSection} section`}
+      className={`${fontDisplay.variable} ${fontSans.variable} ${styles.heroSection} section`}
     >
       <div ref={stageRef} className={styles.stage}>
         <canvas
@@ -761,16 +778,11 @@ export default function HeroSection() {
         <div className={styles.vignette} aria-hidden="true" />
       </div>
 
-      {/* الشريط العلوي */}
-      <header ref={topbarRef} className={styles.topbar}>
-        <span className={styles.brand}>{BRAND}</span>
-        <span className={styles.season}>{SEASON}</span>
-      </header>
-
       {/* الافتتاحية */}
       <div ref={introRef} className={styles.intro}>
         <span className={styles.introEyebrow} data-ifade>
-          {SEASON}
+          <span className={styles.introDot} aria-hidden="true" />
+          Anker Prime 165W Power Bank
         </span>
         <h1 className={styles.introTitle}>
           <span className={styles.mask}>
@@ -779,14 +791,22 @@ export default function HeroSection() {
             </span>
           </span>
           <span className={styles.mask}>
-            <span className={`${styles.maskInner} ${styles.serif}`} data-iline>
+            <span className={`${styles.maskInner} ${styles.light}`} data-iline>
               limits.
             </span>
           </span>
         </h1>
         <p className={styles.introText} data-ifade>
-          Scroll to discover what 165W of portable power really means.
+          Scroll to see what 165W of portable power really means.
         </p>
+        <div className={styles.introChips} data-ifade>
+          {INTRO_CHIPS.map((chip) => (
+            <div key={chip.label} className={styles.chip}>
+              <span className={styles.chipValue}>{chip.value}</span>
+              <span className={styles.chipLabel}>{chip.label}</span>
+            </div>
+          ))}
+        </div>
       </div>
 
       {/* المراحل */}
@@ -814,7 +834,7 @@ export default function HeroSection() {
                 <path data-lhead className={styles.leaderHead} />
               </svg>
 
-              {/* الحلقة على الشوز + الاسم */}
+              {/* الحلقة على المنتج + الاسم */}
               <div
                 className={`${styles.pin} ${styles.rv} ${isRight ? styles.pinRight : styles.pinLeft}`}
                 style={k(5, { left: `${chapter.pin.x}%`, top: `${chapter.pin.y}%` })}
@@ -827,7 +847,7 @@ export default function HeroSection() {
                 </span>
               </div>
 
-              {/* المحتوى */}
+              {/* اللوحة */}
               <div
                 ref={(el) => {
                   shiftsRef.current[i] = el;
@@ -836,8 +856,9 @@ export default function HeroSection() {
               >
                 <div className={styles.content}>
                   <div className={`${styles.meta} ${styles.rv}`} style={k(0)}>
-                    <span className={styles.metaNum}>{String(i + 1).padStart(2, '0')}</span>
-                    <span className={styles.metaLine} />
+                    <span className={styles.metaIcon}>
+                      <Icon name={chapter.icon} size={18} />
+                    </span>
                     <span className={styles.eyebrow}>{chapter.eyebrow}</span>
                   </div>
 
@@ -849,7 +870,7 @@ export default function HeroSection() {
                     </span>
                     <span className={styles.mask}>
                       <span
-                        className={`${styles.maskInner} ${styles.serif} ${styles.rv}`}
+                        className={`${styles.maskInner} ${styles.light} ${styles.rv}`}
                         style={k(2)}
                       >
                         {chapter.accent}
@@ -872,7 +893,7 @@ export default function HeroSection() {
                         style={{ '--fill': stat.fill / 100 } as CSSProperties}
                       >
                         <span className={styles.statValue}>
-                          <b data-count={stat.value}>{stat.value}</b>
+                          <b data-count={stat.value}>{fmt(stat.value)}</b>
                           <small>{stat.suffix}</small>
                         </span>
                         <span className={styles.statLabel}>{stat.label}</span>
@@ -891,7 +912,7 @@ export default function HeroSection() {
                         style={k(5 + f)}
                       >
                         <span className={styles.fIcon}>
-                          <Icon name={feature.icon} size={20} />
+                          <Icon name={feature.icon} size={18} />
                         </span>
                         <span className={styles.fText}>
                           <strong>{feature.title}</strong>
@@ -902,11 +923,7 @@ export default function HeroSection() {
                   </ul>
 
                   {chapter.cta && (
-                    <a
-                      href="#collection"
-                      className={`${styles.cta} ${styles.rv}`}
-                      style={k(7)}
-                    >
+                    <a href="#collection" className={`${styles.cta} ${styles.rv}`} style={k(7)}>
                       <span>{chapter.cta}</span>
                       <Icon name="arrowRight" size={16} />
                     </a>
