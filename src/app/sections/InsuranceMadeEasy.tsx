@@ -2,52 +2,95 @@
 import { useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { SplitText } from 'gsap/SplitText';
 import styles from '../styles/InsuranceMadeEasy.module.css';
 
-gsap.registerPlugin(ScrollTrigger);
+gsap.registerPlugin(ScrollTrigger, SplitText);
 
 export default function WhatsInTheBox() {
   const containerRef = useRef<HTMLDivElement>(null);
   const imageRef = useRef<HTMLImageElement>(null);
-  const titleRef = useRef<HTMLHeadingElement>(null);
-  const descRef = useRef<HTMLParagraphElement>(null);
-  const listRef = useRef<HTMLUListElement>(null);
-  const buttonsRef = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!containerRef.current || !imageRef.current) return;
+    const container = containerRef.current;
+    const image = imageRef.current;
+    const content = contentRef.current;
+    if (!container || !image || !content) return;
 
-    gsap.fromTo(imageRef.current,
-      { y: 50 },
-      {
-        y: -50,
-        ease: 'none',
-        scrollTrigger: {
-          trigger: containerRef.current,
-          start: 'top bottom',
-          end: 'bottom top',
-          scrub: 1,
-        },
-      }
-    );
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduceMotion) return;
 
-    const contentElements = [titleRef.current, descRef.current, listRef.current, buttonsRef.current].filter(Boolean);
+    let visible = false;
+    const splits: SplitText[] = [];
 
-    gsap.fromTo(contentElements,
-      { y: 80, opacity: 0 },
-      {
-        y: 0,
-        opacity: 1,
-        duration: 1,
-        stagger: 0.15,
-        ease: 'power3.out',
-        scrollTrigger: {
-          trigger: containerRef.current,
-          start: 'top 70%',
-          toggleActions: 'play none none reverse',
-        },
-      }
-    );
+    const ctx = gsap.context(() => {
+      gsap.fromTo(
+        image,
+        { y: 50 },
+        {
+          y: -50,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: container,
+            start: 'top bottom',
+            end: 'bottom top',
+            scrub: 1,
+          },
+        }
+      );
+
+      content.querySelectorAll<HTMLElement>('[data-motion-lines]').forEach((element) => {
+        splits.push(
+          SplitText.create(element, {
+            type: 'lines',
+            linesClass: 'insuranceLine',
+            mask: 'lines',
+            autoSplit: true,
+            onSplit: (self) => {
+              gsap.set(self.lines, { yPercent: visible ? 0 : 120 });
+            },
+          })
+        );
+      });
+
+      const lines = () => content.querySelectorAll<HTMLElement>('.insuranceLine');
+      gsap.set(lines(), { yPercent: 120 });
+
+      const show = () => {
+        visible = true;
+        gsap.fromTo(
+          lines(),
+          { yPercent: 120 },
+          { yPercent: 0, duration: 0.9, ease: 'power4.out', overwrite: true }
+        );
+      };
+
+      const hide = () => {
+        visible = false;
+        gsap.to(lines(), {
+          yPercent: -120,
+          duration: 0.55,
+          ease: 'power3.in',
+          overwrite: true,
+        });
+      };
+
+      ScrollTrigger.create({
+        trigger: container,
+        start: 'top 70%',
+        end: 'bottom 35%',
+        onEnter: show,
+        onEnterBack: show,
+        onLeave: hide,
+        onLeaveBack: hide,
+      });
+    }, container);
+
+    return () => {
+      splits.forEach((split) => split.revert());
+      ctx.revert();
+    };
   }, []);
 
   return (
@@ -56,20 +99,22 @@ export default function WhatsInTheBox() {
         <img ref={imageRef} src="/GL_HP_restyle_insurance_D_M.avif" alt="Anker 165W Power Bank" className={styles.mainImage} />
       </div>
 
-      <div className={styles.contentColumn}>
-        <h2 ref={titleRef} className={styles.title}>Everything in the box, ready to go.</h2>
-        <p ref={descRef} className={styles.description}>
+      <div ref={contentRef} className={styles.contentColumn}>
+        <h2 className={styles.title} data-motion-lines>
+          Everything in the box, ready to go.
+        </h2>
+        <p className={styles.description} data-motion-lines>
           The Anker 165W comes with everything you need to power your entire setup right out of the box — no extra cables required.
         </p>
-        <ul ref={listRef} className={styles.description} style={{ paddingLeft: '1.2rem', lineHeight: 2 }}>
-          <li>1× Anker 165W Power Bank</li>
-          <li>1× USB-C to USB-C Cable (240W)</li>
-          <li>1× Travel Pouch</li>
-          <li>1× Quick Start Guide</li>
+        <ul className={styles.description} style={{ paddingLeft: '1.2rem', lineHeight: 2 }}>
+          <li><span data-motion-lines>1× Anker 165W Power Bank</span></li>
+          <li><span data-motion-lines>1× USB-C to USB-C Cable (240W)</span></li>
+          <li><span data-motion-lines>1× Travel Pouch</span></li>
+          <li><span data-motion-lines>1× Quick Start Guide</span></li>
         </ul>
-        <div ref={buttonsRef} className={styles.buttons}>
-          <button className={styles.primaryButton}>Buy Now — $149.99</button>
-          <button className={styles.secondaryButton}>View Specs</button>
+        <div className={styles.buttons}>
+          <button className={styles.primaryButton}><span data-motion-lines>Buy Now — $149.99</span></button>
+          <button className={styles.secondaryButton}><span data-motion-lines>View Specs</span></button>
         </div>
       </div>
     </section>

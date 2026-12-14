@@ -131,13 +131,14 @@
 }
 
 .logo img {
-  height: 30px;
+  height: 48px;
   width: auto;
+  filter: brightness(0) invert(1);
 }
 
 .wordmark {
   font-family: var(--f-display);
-  font-size: 20px;
+  font-size: 28px;
   font-weight: 700;
   letter-spacing: 0.26em;
 }
@@ -486,6 +487,14 @@
   .mainNavContent {
     grid-template-columns: 1fr auto;
     padding: 0 1rem;
+  }
+
+  .logo img {
+    height: 40px;
+  }
+
+  .wordmark {
+    font-size: 24px;
   }
 
   .menuButton {

@@ -1,121 +1,69 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import type { CSSProperties, ReactNode } from 'react';
+import type { CSSProperties } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { SplitText } from 'gsap/SplitText';
 import Lenis from 'lenis';
-import { Sora, Inter } from 'next/font/google';
+import { Unbounded, Instrument_Sans } from 'next/font/google';
 import styles from '../styles/HeroSection.module.css';
+import { createFrameRenderer, WAVE_SLOTS } from './frameRenderer';
+import type { FrameParams } from './frameRenderer';
 
-const fontDisplay = Sora({
+// Unbounded: حروفها دايرية وعريضة، بتتناغم مع حلقة المنتج والعدّاد الدائري
+const fontDisplay = Unbounded({
   subsets: ['latin'],
-  weight: ['300', '600', '700'],
+  weight: ['300', '400', '500'],
   variable: '--font-display',
   display: 'swap',
 });
-const fontSans = Inter({
+const fontSans = Instrument_Sans({
   subsets: ['latin'],
   weight: ['400', '500', '600'],
   variable: '--font-sans',
   display: 'swap',
 });
 
-gsap.registerPlugin(ScrollTrigger);
+gsap.registerPlugin(ScrollTrigger, SplitText);
 ScrollTrigger.config({ ignoreMobileResize: true });
 
 const FRAME_COUNT = 361;
-// لازم تساوي أبعاد ملفات الفريمات الفعلية. لو صدّرتها بدقة أعلى (مثلاً 2560x1440) غيّر الرقمين هنا
+// لازم تساوي أبعاد ملفات الفريمات الفعلية
 const FRAME_WIDTH = 1920;
 const FRAME_HEIGHT = 1080;
 
 // طول السكرول بعدد الشاشات (أكبر = الفيديو أبطأ وتحكمك أدق)
 const SCROLL_SCREENS = 9;
 
-const AHEAD = 24;
-const BEHIND = 10;
-const KEEP_AHEAD = 30;
-const KEEP_BEHIND = 12;
+// كل فريم مفكوك = ~8MB في الذاكرة (1920x1080 RGBA)، فالنافذة اتظبطت عشان تكفي السكرول السريع من غير ما تاكل رام
+const AHEAD = 18;
+const BEHIND = 6;
+const KEEP_AHEAD = 24;
+const KEEP_BEHIND = 8;
 
 const MAX_FETCHES = 6;
-const MAX_BG_FETCHES = 3;
+const MAX_BG_FETCHES = 2;
 const MAX_DECODES = 3;
 
 // عدد الفريمات اللي لازم تتحمل قبل ما اللودر يفتح
 const PRELOAD_TARGET = 30;
 
-// أقصى كثافة بكسل للكانفاس
-const MAX_DPR = 2;
+// كثافة البكسل للكانفاس: الفريمات أصلاً 1920 عرض، فمفيش فايدة من رسم أعلى من كده بكتير
+const MAX_DPR = 1.5;
+const MAX_RENDER_W = 2400;
 
 const BRAND = 'ANKER';
+const TAU = Math.PI * 2;
+
+const LOADER_PARTICLES = 100;
 
 const frameUrl = (index: number) =>
   `/hero-frames/hero-${String(index).padStart(3, '0')}.webp`;
 
-/* ---------- الأيقونات ---------- */
+/* ---------- أيقونات ---------- */
 
-const ICONS = {
-  lock: (
-    <>
-      <rect x="5" y="11" width="14" height="9" rx="2" />
-      <path d="M8 11V8a4 4 0 0 1 8 0v3" />
-    </>
-  ),
-  feather: (
-    <>
-      <path d="M20 4c-7 0-12 3-12 10v3l-3 3" />
-      <path d="M8 17h5c5 0 7-5 7-13" />
-    </>
-  ),
-  wind: (
-    <>
-      <path d="M3 8h11a3 3 0 1 0-3-3" />
-      <path d="M3 12h16a3 3 0 1 1-3 3" />
-      <path d="M3 16h7a2.5 2.5 0 1 1-2.5 2.5" />
-    </>
-  ),
-  droplet: <path d="M12 3s6 6.2 6 10.5a6 6 0 0 1-12 0C6 9.2 12 3 12 3z" />,
-  bolt: <path d="M13 2 4 14h7l-1 8 9-12h-7z" />,
-  shield: (
-    <>
-      <path d="M12 3 5 6v5c0 4.5 3 8.2 7 10 4-1.8 7-5.5 7-10V6z" />
-      <path d="m9 12 2 2 4-4" />
-    </>
-  ),
-  layers: (
-    <>
-      <path d="m12 3 9 5-9 5-9-5z" />
-      <path d="m3 13 9 5 9-5" />
-    </>
-  ),
-  stretch: (
-    <>
-      <path d="M3 12h18" />
-      <path d="m7 8-4 4 4 4" />
-      <path d="m17 8 4 4-4 4" />
-    </>
-  ),
-  weight: (
-    <>
-      <path d="M6 20h12l-2-11H8z" />
-      <circle cx="12" cy="6" r="2" />
-    </>
-  ),
-  sparkle: (
-    <path d="M12 3c.6 4.6 2.4 6.4 9 9-6.6 2.6-8.4 4.4-9 9-.6-4.6-2.4-6.4-9-9 6.6-2.6 8.4-4.4 9-9z" />
-  ),
-  pulse: <path d="M3 12h4l2-6 4 12 2-6h6" />,
-  arrowRight: (
-    <>
-      <path d="M4 12h16" />
-      <path d="m14 6 6 6-6 6" />
-    </>
-  ),
-} satisfies Record<string, ReactNode>;
-
-type IconName = keyof typeof ICONS;
-
-function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
+function ArrowIcon({ size = 16 }: { size?: number }) {
   return (
     <svg
       width={size}
@@ -123,17 +71,26 @@ function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.5"
+      strokeWidth="1.75"
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
     >
-      {ICONS[name]}
+      <path d="M4 12h16" />
+      <path d="m14 6 6 6-6 6" />
     </svg>
   );
 }
 
-/* ---------- شريط المواصفات في الافتتاحية ---------- */
+function BoltIcon({ size = 16 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M13 2 4 14h7l-1 8 9-12h-7z" />
+    </svg>
+  );
+}
+
+/* ---------- قراءة المواصفات في الافتتاحية ---------- */
 
 const INTRO_CHIPS = [
   { value: '165W', label: 'Total output' },
@@ -142,24 +99,18 @@ const INTRO_CHIPS = [
 ];
 
 /* ---------- مراحل المحتوى ---------- */
-/* start / end = نسبة السكرول من 0 إلى 1
-   pin  = مكان النقطة على المنتج (% من الشاشة)
-   fill = امتلاء شريط المواصفة (0 إلى 100) */
 
-type Stat = { value: number; suffix: string; label: string; fill: number };
-type Feature = { icon: IconName; title: string; desc: string };
+type Spec = { label: string; value: string };
 type Chapter = {
   start: number;
   end: number;
   side: 'left' | 'right';
-  icon: IconName;
   eyebrow: string;
-  title: string;
-  accent: string;
+  figure: { value: number; unit: string; label: string };
+  headline: string;
   text: string;
-  stats: Stat[];
-  features: Feature[];
-  pin: { x: number; y: number; label: string };
+  specs: Spec[];
+  pin: { x: number; y: number; label: string; detail: string; fill: number };
   cta?: string;
 };
 
@@ -167,109 +118,107 @@ const CHAPTERS: Chapter[] = [
   {
     start: 0.08,
     end: 0.29,
-    side: 'right',
-    icon: 'bolt',
+    side: 'left',
     eyebrow: 'Power',
-    title: '165W.',
-    accent: 'Full speed.',
-    text: 'The 140W USB-C port charges a MacBook Pro 16" from 0 to 50% in under 50 minutes. Three devices, full speed, all at once.',
-    stats: [
-      { value: 165, suffix: 'W', label: 'Total output', fill: 100 },
-      { value: 140, suffix: 'W', label: 'USB-C max', fill: 85 },
-      { value: 50, suffix: 'min', label: '0 to 50% MacBook', fill: 50 },
+    figure: { value: 165, unit: 'W', label: 'Total output across three ports' },
+    headline: 'Full speed on every port.',
+    text: 'The 140W USB-C port takes a 16" MacBook Pro from 0 to 50% in under 50 minutes, while two more devices charge beside it.',
+    specs: [
+      { label: 'Single-port peak', value: '140 W' },
+      { label: 'MacBook Pro, 0 to 50%', value: '50 min' },
+      { label: 'Device detection', value: 'PowerIQ 4.0' },
     ],
-    features: [
-      { icon: 'bolt', title: '140W USB-C port', desc: 'Fastest laptop charging available' },
-      { icon: 'layers', title: '3 ports simultaneously', desc: 'No throttling, no compromise' },
-      { icon: 'pulse', title: 'PowerIQ 4.0', desc: 'Auto-detects every device' },
-    ],
-    pin: { x: 52, y: 48, label: '140W USB-C' },
+    pin: { x: 52, y: 48, label: '140W USB-C', detail: 'PowerIQ 4.0 · 3 ports', fill: 0.85 },
   },
   {
     start: 0.33,
     end: 0.55,
-    side: 'left',
-    icon: 'layers',
+    side: 'right',
     eyebrow: 'Capacity',
-    title: '24,000mAh.',
-    accent: 'All day.',
-    text: 'Enough charge for 4× iPhone 15 Pro, 1.5× MacBook Air, and your AirPods, all from a single pack before your next outlet.',
-    stats: [
-      { value: 24000, suffix: 'mAh', label: 'Capacity', fill: 100 },
-      { value: 4, suffix: '×', label: 'iPhone charges', fill: 80 },
-      { value: 100, suffix: 'min', label: 'Self recharge', fill: 55 },
+    figure: { value: 24000, unit: 'mAh', label: 'Premium lithium cells' },
+    headline: 'A full day, then the next one.',
+    text: 'Four iPhone 15 Pro charges, one and a half MacBook Air charges, and your AirPods on top, before you need an outlet.',
+    specs: [
+      { label: 'iPhone 15 Pro charges', value: '4×' },
+      { label: 'Full self-recharge', value: '100 min' },
+      { label: 'Rated cycle life', value: '500+' },
     ],
-    features: [
-      { icon: 'shield', title: 'Premium lithium cells', desc: 'Rated for 500+ charge cycles' },
-      { icon: 'weight', title: '1.47 lbs', desc: 'Dense but packable' },
-      { icon: 'sparkle', title: 'LED battery display', desc: 'Exact percentage at a glance' },
-    ],
-    pin: { x: 45, y: 60, label: '24,000mAh cells' },
+    pin: { x: 45, y: 60, label: '24,000mAh cells', detail: '500+ charge cycles', fill: 1 },
   },
   {
     start: 0.59,
     end: 0.8,
-    side: 'right',
-    icon: 'shield',
+    side: 'left',
     eyebrow: 'Design',
-    title: 'Built for',
-    accent: 'the bag.',
-    text: 'Slim aluminum shell, reinforced corners, and a grippy soft-touch finish. It sits flat, packs tight, and survives the daily commute.',
-    stats: [
-      { value: 667, suffix: 'g', label: 'Weight', fill: 44 },
-      { value: 500, suffix: '+', label: 'Charge cycles', fill: 100 },
-      { value: 18, suffix: 'mo', label: 'Warranty', fill: 75 },
+    figure: { value: 667, unit: 'g', label: 'Weight, 1.47 lbs' },
+    headline: 'Made to live in a bag.',
+    text: 'An aluminum shell with reinforced corners and a soft-touch grip. It sits flat, packs tight and handles the daily commute.',
+    specs: [
+      { label: 'Body', value: 'Aluminum' },
+      { label: 'ActiveShield 2.0', value: '3M temp checks/sec' },
+      { label: 'Fits in', value: 'Laptop sleeve' },
     ],
-    features: [
-      { icon: 'lock', title: 'Aluminum body', desc: 'Scratch-resistant & heat-safe' },
-      { icon: 'feather', title: 'Compact form factor', desc: 'Fits in a laptop sleeve' },
-      { icon: 'wind', title: 'ActiveShield 2.0', desc: 'Monitors temp 3M times/sec' },
-    ],
-    pin: { x: 50, y: 42, label: 'Aluminum shell' },
+    pin: { x: 50, y: 42, label: 'Aluminum shell', detail: 'Scratch-resistant, heat-safe', fill: 0.72 },
   },
   {
     start: 0.84,
     end: 1,
-    side: 'left',
-    icon: 'sparkle',
+    side: 'right',
     eyebrow: 'Ready',
-    title: 'Power your',
-    accent: 'everything.',
-    text: "From the airport lounge to the job site. The Anker 165W is the last power bank you'll ever need to buy.",
-    stats: [
-      { value: 165, suffix: 'W', label: 'Peak output', fill: 100 },
-      { value: 24, suffix: 'h', label: 'Avg. device runtime', fill: 96 },
+    figure: { value: 18, unit: 'months', label: 'Warranty, from day one' },
+    headline: 'From the lounge to the job site.',
+    text: "The Anker 165W is the last power bank you'll need to buy.",
+    specs: [
+      { label: 'Model', value: 'A1340' },
+      { label: 'Series', value: 'Anker Prime' },
+      { label: 'Peak output', value: '165 W' },
     ],
-    features: [
-      { icon: 'shield', title: '18-month warranty', desc: 'Covered from day one' },
-      { icon: 'sparkle', title: 'Model A1340', desc: 'Anker Prime series' },
-    ],
-    pin: { x: 55, y: 50, label: 'Prime 165W' },
+    pin: { x: 55, y: 50, label: 'Prime 165W', detail: '18-month warranty', fill: 1 },
     cta: 'Shop Anker 165W',
   },
 ];
 
-const k = (n: number, extra: CSSProperties = {}) =>
-  ({ '--k': n, ...extra }) as CSSProperties;
-
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
+const clampR = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
+const easeIn = (t: number) => t * t * t;
 const easeInOut = (t: number) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
 const fmt = (n: number) => n.toLocaleString('en-US');
+
+// ترتيب ظهور الرقم الكبير داخل المرحلة
+const FIGURE_K = 1;
+
+type LoaderParticle = { a: number; r: number; v: number; s: number };
 
 export default function HeroSection() {
   const sectionRef = useRef<HTMLElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const fxRef = useRef<HTMLCanvasElement>(null);
+  const cursorRef = useRef<HTMLDivElement>(null);
   const layersRef = useRef<(HTMLDivElement | null)[]>([]);
   const shiftsRef = useRef<(HTMLDivElement | null)[]>([]);
-  const segRef = useRef<(HTMLButtonElement | null)[]>([]);
-  const segFillRef = useRef<(HTMLSpanElement | null)[]>([]);
+  const cellRef = useRef<(HTMLButtonElement | null)[]>([]);
+  const cellFillRef = useRef<(HTMLSpanElement | null)[]>([]);
 
+  // اللودر
   const loaderRef = useRef<HTMLDivElement>(null);
-  const loaderBarRef = useRef<HTMLDivElement>(null);
+  const loaderCanvasRef = useRef<HTMLCanvasElement>(null);
+  const loaderCoreRef = useRef<HTMLDivElement>(null);
+  const loaderRingRef = useRef<SVGSVGElement>(null);
+  const loaderArcRef = useRef<SVGCircleElement>(null);
+  const loaderCellRef = useRef<(SVGRectElement | null)[]>([]);
+  const loaderLetterRef = useRef<(HTMLSpanElement | null)[]>([]);
   const loaderNumRef = useRef<HTMLSpanElement>(null);
-  const bottombarRef = useRef<HTMLElement>(null);
+  const loaderStatusRef = useRef<HTMLSpanElement>(null);
+  const panelTopRef = useRef<HTMLDivElement>(null);
+  const panelBottomRef = useRef<HTMLDivElement>(null);
+  const seamRef = useRef<HTMLDivElement>(null);
+  const flashRef = useRef<HTMLDivElement>(null);
+
+  const batteryRef = useRef<HTMLElement>(null);
+  const pctRef = useRef<HTMLSpanElement>(null);
+  const chargeNameRef = useRef<HTMLSpanElement>(null);
   const introRef = useRef<HTMLDivElement>(null);
   const hintRef = useRef<HTMLDivElement>(null);
   const goToRef = useRef<((i: number) => void) | null>(null);
@@ -278,8 +227,14 @@ export default function HeroSection() {
     const section = sectionRef.current;
     const stage = stageRef.current;
     const canvas = canvasRef.current;
-    const context = canvas?.getContext('2d', { alpha: false });
-    if (!section || !stage || !canvas || !context) return;
+    if (!section || !stage || !canvas) return;
+    const fx = fxRef.current;
+    const fctx = fx?.getContext('2d') ?? null;
+    const cursorEl = cursorRef.current;
+
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const fine =
+      window.matchMedia('(hover: hover) and (pointer: fine)').matches && !reduceMotion;
 
     let disposed = false;
     let progress = 0;
@@ -289,40 +244,78 @@ export default function HeroSection() {
     let bgCursor = 0;
     let loaded = 0;
     let ready = false;
-    let activeSeg = -2;
+    let forced = false;
+    let activeCell = -2;
+    let lastPct = -1;
+    let W = section.clientWidth;
+    let H = section.clientHeight;
+    let elapsed = 0;
+    let fdpr = 1;
 
-    // أبعاد الكانفاس = أبعاد الـ section الفعلية × كثافة البكسل
+    // علامات "الرسم عند الحاجة فقط": مفيش رسم لو مفيش حاجة اتغيرت
+    let renderDirty = true;
+    let lastWanted = -1;
+    let lastZoom = 1;
+    let bitmapVersion = 0;
+    let lastRenderedVersion = -1;
+    let lastP = -1;
+    let lastIntroF = -1;
+    let lastIntroSum = -1;
+    let lastHint = -1;
+
     const fitCanvas = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
-      const w = Math.round(section.clientWidth * dpr);
-      const h = Math.round(section.clientHeight * dpr);
-      if (canvas.width === w && canvas.height === h) return;
-      canvas.width = w;
-      canvas.height = h;
-      renderedFrame = -1;
+      const cw = section.clientWidth;
+      const ch = section.clientHeight;
+      if (!cw || !ch) return;
+      let dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
+      if (cw * dpr > MAX_RENDER_W) dpr = MAX_RENDER_W / cw;
+      const w = Math.round(cw * dpr);
+      const h = Math.round(ch * dpr);
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+      }
+      if (fx && (fx.width !== w || fx.height !== h)) {
+        fx.width = w;
+        fx.height = h;
+      }
+      fdpr = w / cw;
+      renderDirty = true;
     };
 
     fitCanvas();
 
-    // cover crop: نحسب src rect بحيث يملأ dst كاملاً
-    const coverSrc = () => {
-      const dw = canvas.width;
-      const dh = canvas.height;
-      const srcRatio = FRAME_WIDTH / FRAME_HEIGHT;
-      const dstRatio = dw / dh;
-      let sx = 0,
-        sy = 0,
-        sw = FRAME_WIDTH,
-        sh = FRAME_HEIGHT;
-      if (srcRatio > dstRatio) {
-        sw = Math.round(FRAME_HEIGHT * dstRatio);
-        sx = Math.round((FRAME_WIDTH - sw) / 2);
-      } else {
-        sh = Math.round(FRAME_WIDTH / dstRatio);
-        sy = Math.round((FRAME_HEIGHT - sh) / 2);
-      }
-      return { sx, sy, sw, sh };
+    // الفريمات تحافظ على ألوانها الأصلية؛ المؤثرات هندسية + إضاءة سيان خفيفة.
+    const renderer = createFrameRenderer(canvas, {
+      srcW: FRAME_WIDTH,
+      srcH: FRAME_HEIGHT,
+    });
+    if (!renderer) return;
+
+    const P: FrameParams = {
+      zoom: 1,
+      shiftX: 0,
+      shiftY: 0,
+      waves: new Float32Array(WAVE_SLOTS * 4),
     };
+    for (let i = 0; i < WAVE_SLOTS; i += 1) P.waves[i * 4 + 2] = -1;
+
+    /* ---------- موجات الصدمة (حتى 3 في نفس الوقت) ---------- */
+
+    const waves = Array.from({ length: WAVE_SLOTS }, () => ({ t: -1, amp: 1, x: 0.5, y: 0.5 }));
+    const clickRipples: { x: number; y: number; startedAt: number }[] = [];
+    const triggerWave = (x: number, y: number, amp: number) => {
+      if (reduceMotion) return;
+      let slot = waves.find((w) => w.t < 0);
+      if (!slot) slot = waves.reduce((a, b) => (b.t > a.t ? b : a));
+      slot.t = 0;
+      slot.x = x;
+      slot.y = y;
+      slot.amp = amp;
+    };
+
+    let vel = 0; // سرعة السكرول المنعّمة
+    const launch = { v: 0 }; // دفعة الإطلاق بعد اللودر
 
     const blobs: (Blob | undefined)[] = new Array(FRAME_COUNT);
     const bitmaps = new Map<number, ImageBitmap>();
@@ -338,7 +331,7 @@ export default function HeroSection() {
     const lenis = new Lenis({ lerp: 0.09, smoothWheel: true });
     lenis.stop(); // مقفول لحد ما اللودر يخلص
     lenis.on('scroll', ScrollTrigger.update);
-    const lenisRaf = (time: number) => lenis.raf(time * 1000);
+    const lenisRaf = (time_: number) => lenis.raf(time_ * 1000);
     gsap.ticker.add(lenisRaf);
     gsap.ticker.lagSmoothing(0);
 
@@ -346,15 +339,16 @@ export default function HeroSection() {
 
     const layers = layersRef.current;
     const shifts = shiftsRef.current;
+
     const introEl = introRef.current;
-    const introLines = introEl ? Array.from(introEl.querySelectorAll('[data-iline]')) : [];
-    const introFades = introEl ? Array.from(introEl.querySelectorAll('[data-ifade]')) : [];
+    const introItems = introEl ? Array.from(introEl.querySelectorAll<HTMLElement>('[data-ix]')) : [];
+    const introIn = introItems.map(() => ({ v: 0 }));
+    const introVeil = introEl?.querySelector<HTMLElement>('[data-veil]') ?? null;
+
     const hintIn = { v: 0 };
 
     gsap.set(stage, { scale: 1.06 });
-    gsap.set(bottombarRef.current, { opacity: 0 });
-    gsap.set(introLines, { yPercent: 110 });
-    gsap.set(introFades, { opacity: 0 });
+    gsap.set(batteryRef.current, { y: 140 });
 
     const counters = layers.map((layer) =>
       layer
@@ -368,47 +362,388 @@ export default function HeroSection() {
     const leaderEls = layers.map((layer) => ({
       path: layer?.querySelector<SVGPathElement>('[data-lpath]') ?? null,
       head: layer?.querySelector<SVGPathElement>('[data-lhead]') ?? null,
+      flow: layer?.querySelector<SVGPathElement>('[data-lflow]') ?? null,
+      start: layer?.querySelector<SVGCircleElement>('[data-lstart]') ?? null,
       len: 0,
     }));
 
+    const veils = layers.map((layer) => layer?.querySelector<HTMLElement>('[data-veil]') ?? null);
+    const pinEls = layers.map((layer) => layer?.querySelector<HTMLElement>('[data-pin]') ?? null);
+    const arcEls = layers.map((layer) => layer?.querySelector<SVGCircleElement>('[data-garc]') ?? null);
+    const pinPos = CHAPTERS.map(() => ({ x: 0, y: 0 }));
+    const near = CHAPTERS.map(() => 0);
+
     const chState = CHAPTERS.map(() => ({ vis: false, inV: -1, outV: -1 }));
+
+    const setLineY = (line: Element, y: number) => {
+      if (line instanceof HTMLElement) {
+        line.style.transform = `translate3d(0, ${y.toFixed(2)}%, 0)`;
+      }
+    };
+
+    const lineSplit = (element: HTMLElement, getY: () => number) =>
+      SplitText.create(element, {
+        type: 'lines',
+        linesClass: 'splitLine',
+        mask: 'lines',
+        autoSplit: true,
+        onSplit: (self) => {
+          self.lines.forEach((line) => setLineY(line, getY()));
+        },
+      });
+
+    const introSplits = introItems.map((element, i) =>
+      lineSplit(element, () => {
+        if (reduceMotion) return 0;
+        const enterY = 120 * (1 - introIn[i].v);
+        const exitY = -120 * easeInOut(clamp01(progress / 0.06));
+        return introIn[i].v < 1 ? enterY : exitY;
+      })
+    );
+
+    const chapterLineY = (i: number) => {
+      if (reduceMotion) return 0;
+      const state = chState[i];
+      return state.outV > 0
+        ? -120 * easeInOut(clamp01(state.outV))
+        : 120 * (1 - easeOut(clamp01(state.inV)));
+    };
+
+    const chapterSplits = layers.map((layer, i) =>
+      Array.from(layer?.querySelectorAll<HTMLElement>('[data-reveal-lines]') ?? []).map(
+        (element) => lineSplit(element, () => chapterLineY(i))
+      )
+    );
+    const chapterMovingItems = layers.map((layer) =>
+      Array.from(layer?.querySelectorAll<HTMLElement>('[data-reveal-item]') ?? [])
+    );
+
+    const writeChapterLines = (i: number) => {
+      const y = chapterLineY(i);
+      chapterSplits[i].forEach((split) => {
+        split.lines.forEach((line) => setLineY(line, y));
+      });
+      chapterMovingItems[i].forEach((item) => {
+        item.style.transform = `translate3d(0, ${y.toFixed(2)}%, 0)`;
+      });
+    };
 
     layers.forEach((layer) => {
       if (layer) layer.style.visibility = 'hidden';
     });
 
-    /* ---------- الرسم ---------- */
+    /* =====================================================================
+       اللودر: "شحن الباور بانك"
+       - حلقة تقدّم + باور بانك بـ 4 خلايا بتتعبّى من تحت لفوق
+       - جسيمات طاقة بتنجذب للحلقة وبتسرّع مع التقدّم (مرسومة على دفعات بدل خط خط)
+       - حروف ANKER بتنوّر واحد واحد
+       - عند 100%: وميض → الباور بانك بيتكبّر → خط ضوء أفقي → الشاشة بتنفتح نصفين
+       ===================================================================== */
 
-    const draw = (index: number) => {
-      const bitmap = bitmaps.get(index);
-      if (!bitmap) return false;
-      const { sx, sy, sw, sh } = coverSrc();
-      // لازم نعيد الضبط كل مرة لأن تغيير حجم الكانفاس بيرجّع إعدادات الـ context
-      context.imageSmoothingEnabled = true;
-      context.imageSmoothingQuality = 'high';
-      context.drawImage(bitmap, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
-      renderedFrame = index;
-      checkReady();
-      return true;
+    const loaderEl = loaderRef.current;
+    const lCanvas = loaderCanvasRef.current;
+    const lctx = lCanvas ? lCanvas.getContext('2d') : null;
+    const ringEl = loaderRingRef.current;
+    let LW = 0;
+    let LH = 0;
+    let ldpr = 1;
+    let lcx = 0;
+    let lcy = 0;
+    let ringPx = 120;
+    let lshown = 0;
+    let lastLoaderPct = -1;
+    let lastLetters = -1;
+    let lastStatus = '';
+    let ringGlow = 0;
+    let lastGlowWritten = -1;
+    const finishing = { v: 0 };
+
+    const fitLoader = () => {
+      if (!loaderEl || !lCanvas || ready) return;
+      ldpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      LW = loaderEl.clientWidth;
+      LH = loaderEl.clientHeight;
+      const w = Math.round(LW * ldpr);
+      const h = Math.round(LH * ldpr);
+      if (lCanvas.width !== w || lCanvas.height !== h) {
+        lCanvas.width = w;
+        lCanvas.height = h;
+      }
+      lcx = LW / 2;
+      lcy = LH / 2;
+      if (ringEl) {
+        const rr = ringEl.getBoundingClientRect();
+        const lr = loaderEl.getBoundingClientRect();
+        // ملاحظة: بنقيس قبل أي scale على اللودر
+        lcx = rr.left - lr.left + rr.width / 2;
+        lcy = rr.top - lr.top + rr.height / 2;
+        ringPx = rr.width * 0.5 * (92 / 120);
+      }
     };
 
-    const renderFrame = (wanted: number) => {
-      if (wanted === renderedFrame) return;
-      if (draw(wanted)) return;
+    const lps: LoaderParticle[] = Array.from({ length: LOADER_PARTICLES }, () => ({
+      a: 0,
+      r: 0,
+      v: 0,
+      s: 0,
+    }));
+    const respawn = (p: LoaderParticle, initial: boolean) => {
+      const R0 = ringPx * 1.1;
+      const Rmax = Math.max(R0 + 50, Math.hypot(LW, LH) * 0.55);
+      p.a = Math.random() * TAU;
+      p.r = initial ? R0 + Math.random() * (Rmax - R0) : Rmax * (0.75 + Math.random() * 0.25);
+      p.v = 110 + Math.random() * 260;
+      p.s = (Math.random() - 0.5) * 0.6;
+    };
 
-      // الفريم المطلوب مش جاهز: نعرض أقرب فريم جاهز بشرط يكون أقرب من المعروض
-      let best = -1;
-      let bestDistance = renderedFrame < 0 ? Infinity : Math.abs(renderedFrame - wanted);
+    // 4 درجات شفافية: كل درجة بتترسم بـ stroke واحد بدل 150 stroke منفصلين
+    const BUCKETS = 4;
+    const BUCKET_ALPHA = ['0.10', '0.28', '0.50', '0.78'].map((a) => `rgba(56,207,232,${a})`);
+    const BUCKET_WIDTH = [0.8, 1.1, 1.5, 1.9];
+    const segs = new Float32Array(LOADER_PARTICLES * 4);
+    const segBucket = new Int8Array(LOADER_PARTICLES);
 
-      bitmaps.forEach((_, index) => {
-        const distance = Math.abs(index - wanted);
-        if (distance < bestDistance) {
-          best = index;
-          bestDistance = distance;
+    const drawLoaderFx = (dt: number) => {
+      if (!lctx || !lCanvas) return;
+      lctx.setTransform(ldpr, 0, 0, ldpr, 0, 0);
+      lctx.clearRect(0, 0, LW, LH);
+      lctx.globalCompositeOperation = 'lighter';
+      lctx.lineCap = 'round';
+
+      const boost = 1 + lshown * 2.2 + finishing.v * 7;
+      const R0 = ringPx * 1.06;
+      const Rmax = Math.max(R0 + 50, Math.hypot(LW, LH) * 0.55);
+      let arrivals = 0;
+
+      for (let i = 0; i < LOADER_PARTICLES; i += 1) {
+        const p = lps[i];
+        p.r -= p.v * boost * dt;
+        p.a += p.s * dt * 0.35;
+        if (p.r < R0) {
+          arrivals += 1;
+          respawn(p, false);
+          segBucket[i] = -1;
+          continue;
         }
+        const len = Math.min(70, p.v * boost * 0.045);
+        const ca = Math.cos(p.a);
+        const sa = Math.sin(p.a);
+        const nearness = 1 - clamp01((p.r - R0) / (Rmax * 0.55));
+        const b = i * 4;
+        segs[b] = lcx + ca * p.r;
+        segs[b + 1] = lcy + sa * p.r;
+        segs[b + 2] = lcx + ca * (p.r + len);
+        segs[b + 3] = lcy + sa * (p.r + len);
+        segBucket[i] = Math.min(BUCKETS - 1, Math.floor(nearness * BUCKETS));
+      }
+
+      for (let bk = 0; bk < BUCKETS; bk += 1) {
+        let any = false;
+        lctx.beginPath();
+        for (let i = 0; i < LOADER_PARTICLES; i += 1) {
+          if (segBucket[i] !== bk) continue;
+          const b = i * 4;
+          lctx.moveTo(segs[b], segs[b + 1]);
+          lctx.lineTo(segs[b + 2], segs[b + 3]);
+          any = true;
+        }
+        if (any) {
+          lctx.lineWidth = BUCKET_WIDTH[bk];
+          lctx.strokeStyle = BUCKET_ALPHA[bk];
+          lctx.stroke();
+        }
+      }
+
+      // كل جسيم بيوصل الحلقة بيضيّئها شوية
+      ringGlow = Math.min(1, Math.max(0, ringGlow - dt * 2.2) + arrivals * 0.04);
+      if (Math.abs(ringGlow - lastGlowWritten) > 0.02) {
+        lastGlowWritten = ringGlow;
+        ringEl?.style.setProperty('--glow', ringGlow.toFixed(2));
+      }
+    };
+
+    const writeLoader = (p: number) => {
+      const arc = loaderArcRef.current;
+      if (arc) arc.style.strokeDashoffset = (100 * (1 - p)).toFixed(2);
+
+      const pct = Math.round(p * 100);
+      if (pct !== lastLoaderPct) {
+        lastLoaderPct = pct;
+        if (loaderNumRef.current) loaderNumRef.current.textContent = String(pct).padStart(2, '0');
+      }
+
+      // 4 خلايا: الخلية الأولى من تحت
+      loaderCellRef.current.forEach((cell, j) => {
+        if (cell) cell.style.opacity = clamp01(p * 4 - j).toFixed(3);
       });
 
-      if (best >= 0) draw(best);
+      // حروف ANKER بتنوّر مع التقدّم
+      const lit = Math.floor(p * BRAND.length + 0.0001);
+      const litCount = p >= 0.999 ? BRAND.length : lit;
+      if (litCount !== lastLetters) {
+        lastLetters = litCount;
+        loaderLetterRef.current.forEach((el, i) => {
+          if (el) el.dataset.on = String(i < litCount);
+        });
+      }
+
+      const status = p >= 0.999 ? 'Fully charged' : p > 0.3 ? 'Charging' : 'Initializing';
+      if (status !== lastStatus) {
+        lastStatus = status;
+        if (loaderStatusRef.current) loaderStatusRef.current.textContent = status;
+      }
+    };
+
+    /* ---------- الافتتاحية (مرة واحدة بالوقت) ---------- */
+
+    let revealTl: gsap.core.Timeline | null = null;
+
+    const loaderTick = (_time: number, deltaMs: number) => {
+      const dt = Math.min(deltaMs / 1000, 0.05) || 0.016;
+
+      if (!ready) {
+        const target = forced ? 1 : Math.min(1, loaded / PRELOAD_TARGET);
+        if (target > lshown) {
+          // سرعة قصوى تضمن إن الأنيميشن ياخد ~2 ثانية على الأقل
+          const step = Math.min((target - lshown) * 4 * dt + 0.0006, dt * 0.55);
+          lshown = Math.min(target, lshown + step);
+        }
+        writeLoader(lshown);
+
+        const dataReady = loaded >= PRELOAD_TARGET && renderedFrame >= 0;
+        if (lshown >= 0.995 && (dataReady || forced)) {
+          ready = true;
+          lshown = 1;
+          writeLoader(1);
+          reveal();
+        }
+      }
+
+      drawLoaderFx(dt);
+    };
+
+    function reveal() {
+      lenis.start();
+      const core = loaderCoreRef.current;
+      revealTl = gsap
+        .timeline({ defaults: { ease: 'power3.out' } })
+        // الجسيمات تسرّع + الباور بانك "يتشحن" بالكامل
+        .to(finishing, { v: 1, duration: 0.7, ease: 'power2.in' }, 0)
+        .to(loaderRingRef.current, { scale: 1.12, duration: 0.5, ease: 'power2.in' }, 0)
+        // وميض
+        .fromTo(flashRef.current, { opacity: 0 }, { opacity: 1, duration: 0.14, ease: 'power2.out' }, 0.35)
+        .to(flashRef.current, { opacity: 0, duration: 0.7, ease: 'power2.out' }, 0.5)
+        // الباور بانك يتكبّر ويختفي
+        .to(core, { scale: 3, opacity: 0, duration: 0.8, ease: 'power3.in' }, 0.35)
+        .to(lCanvas, { opacity: 0, duration: 0.5 }, 0.45)
+        // خط الضوء الأفقي ثم فتح الشاشة نصفين
+        .fromTo(
+          seamRef.current,
+          { scaleX: 0, opacity: 1 },
+          { scaleX: 1, duration: 0.55, ease: 'power3.inOut' },
+          0.8
+        )
+        .to(panelTopRef.current, { yPercent: -100, duration: 1.2, ease: 'power4.inOut' }, 1.2)
+        .to(panelBottomRef.current, { yPercent: 100, duration: 1.2, ease: 'power4.inOut' }, 1.2)
+        .to(seamRef.current, { opacity: 0, duration: 0.5 }, 1.5)
+        .set(loaderRef.current, { display: 'none' }, 2.45)
+        .call(() => gsap.ticker.remove(loaderTick), [], 2.45)
+        // المشهد
+        .to(stage, { scale: 1, duration: 2.2, ease: 'power2.out' }, 1.1)
+        .set(stage, { clearProps: 'transform' }, 3.4)
+        // لحظة الإطلاق: عدسة warp قوية من مركز المنتج وبعدين تهدى + موجة صدمة
+        .fromTo(launch, { v: 3.2 }, { v: 0, duration: 2.8, ease: 'power3.out' }, 1.25)
+        .call(() => triggerWave(0.5, 0.5, 1.2), [], 1.3)
+        .to(introIn, { v: 1, duration: 1.4, ease: 'power4.out' }, 1.8)
+        .to(batteryRef.current, { y: 0, duration: 1.1, ease: 'power4.out' }, 2.2)
+        .to(hintIn, { v: 1, duration: 0.8 }, 2.6);
+    }
+
+    // احتياطي لو التحميل اتأخر: نكمّل الشحن لحد 100% ونفتح
+    const fallback = window.setTimeout(() => {
+      forced = true;
+    }, 7000);
+
+    fitLoader();
+    lps.forEach((p) => respawn(p, true));
+    writeLoader(0);
+
+    /* ---------- مؤشر صغير وقوس طاقة عند الاقتراب من نقاط المنتج ---------- */
+
+    let mx = -9999;
+    let my = -9999;
+    let cx = -9999;
+    let cy = -9999;
+    let glowTarget = 0;
+    let glowV = 0;
+    let speedN = 0;
+    let arcStrength = 0;
+    let arcX = 0;
+    let arcY = 0;
+    let cursorShown = false;
+    let lastNear = false;
+    let fxDrawn = false;
+
+    const onMove = (event: PointerEvent) => {
+      const rect = section.getBoundingClientRect();
+      mx = event.clientX - rect.left;
+      my = event.clientY - rect.top;
+      glowTarget = 1;
+      if (cx < -5000) {
+        cx = mx;
+        cy = my;
+      }
+    };
+    const onLeave = () => {
+      glowTarget = 0;
+      mx = -9999;
+      my = -9999;
+    };
+    const onPress = (event: PointerEvent) => {
+      if (event.button !== 0) return;
+      const rect = section.getBoundingClientRect();
+      const x = event.clientX - rect.left;
+      const y = event.clientY - rect.top;
+      if (!reduceMotion) {
+        if (clickRipples.length === 3) clickRipples.shift();
+        clickRipples.push({ x, y, startedAt: performance.now() });
+      }
+      triggerWave(
+        clamp01(x / Math.max(1, rect.width)),
+        clamp01(y / Math.max(1, rect.height)),
+        0.8
+      );
+    };
+
+    section.addEventListener('pointerdown', onPress, { passive: true });
+    if (fine) {
+      section.dataset.fx = 'on';
+      section.addEventListener('pointermove', onMove, { passive: true });
+      section.addEventListener('pointerleave', onLeave);
+    }
+
+    /* ---------- الرسم ---------- */
+
+    const renderFrame = (wanted: number): boolean => {
+      let idx = wanted;
+      if (!bitmaps.has(idx)) {
+        // الفريم المطلوب مش جاهز: نعرض أقرب فريم جاهز
+        idx = -1;
+        let best = Infinity;
+        bitmaps.forEach((_, i) => {
+          const d = Math.abs(i - wanted);
+          if (d < best) {
+            best = d;
+            idx = i;
+          }
+        });
+      }
+      const bitmap = idx >= 0 ? bitmaps.get(idx) : undefined;
+      if (!bitmap) return false;
+
+      renderer.render(bitmap, P);
+      renderedFrame = idx;
+      return true;
     };
 
     /* ---------- التحميل والفك ---------- */
@@ -427,14 +762,6 @@ export default function HeroSection() {
       return list;
     };
 
-    const updateLoader = () => {
-      const pct = Math.min(1, loaded / PRELOAD_TARGET);
-      if (loaderBarRef.current) loaderBarRef.current.style.transform = `scaleX(${pct})`;
-      if (loaderNumRef.current) {
-        loaderNumRef.current.textContent = String(Math.round(pct * 100)).padStart(2, '0');
-      }
-    };
-
     const startFetch = async (index: number) => {
       fetching.add(index);
       try {
@@ -444,8 +771,6 @@ export default function HeroSection() {
         }
         blobs[index] = await response.blob();
         loaded += 1;
-        updateLoader();
-        checkReady();
       } catch (error) {
         if (!abort.signal.aborted) {
           failed.add(index);
@@ -478,7 +803,7 @@ export default function HeroSection() {
           return;
         }
         bitmaps.set(index, bitmap);
-        renderFrame(lastIndex);
+        bitmapVersion += 1;
       } catch (error) {
         failed.add(index);
         console.error(`Unable to decode hero frame ${index}.`, error);
@@ -525,52 +850,19 @@ export default function HeroSection() {
       }
     }
 
-    /* ---------- الافتتاحية (مرة واحدة بالوقت) ---------- */
-
-    let revealTl: gsap.core.Timeline | null = null;
-
-    const reveal = () => {
-      lenis.start();
-      revealTl = gsap
-        .timeline({ defaults: { ease: 'power3.out' } })
-        .to(loaderRef.current, { yPercent: -100, duration: 1.1, ease: 'power4.inOut' }, 0.1)
-        .set(loaderRef.current, { display: 'none' })
-        .to(stage, { scale: 1, duration: 2.2, ease: 'power2.out' }, 0.1)
-        // بعد ما يوصل لـ 1 نشيل الـ transform خالص عشان الصورة تتعرض بدون أي إعادة معالجة
-        .set(stage, { clearProps: 'transform' }, 2.4)
-        .to(introLines, { yPercent: 0, duration: 1.1, stagger: 0.12, ease: 'power4.out' }, 0.7)
-        .to(introFades, { opacity: 1, duration: 0.9, stagger: 0.1 }, 1.1)
-        .to(bottombarRef.current, { opacity: 1, duration: 1 }, 1.0)
-        .to(hintIn, { v: 1, duration: 0.8 }, 1.6);
-    };
-
-    function checkReady() {
-      if (ready) return;
-      if (loaded >= PRELOAD_TARGET && renderedFrame >= 0) {
-        ready = true;
-        reveal();
-      }
-    }
-
-    // احتياطي لو التحميل اتأخر
-    const fallback = window.setTimeout(() => {
-      if (!ready) {
-        ready = true;
-        reveal();
-      }
-    }, 6000);
-
     /* ---------- خطوط التوجيه (بالبكسل الحقيقي) ---------- */
 
     const buildLeaders = () => {
-      const W = section.clientWidth;
-      const H = section.clientHeight;
+      W = section.clientWidth;
+      H = section.clientHeight;
 
       CHAPTERS.forEach((c, i) => {
+        pinPos[i] = { x: (c.pin.x / 100) * W, y: (c.pin.y / 100) * H };
+
         const layer = layers[i];
         const shift = shifts[i];
-        const { path, head } = leaderEls[i];
-        if (!layer || !shift || !path || !head) return;
+        const { path, head, flow, start } = leaderEls[i];
+        if (!layer || !shift || !path || !head || !flow || !start) return;
 
         const svg = layer.querySelector<SVGSVGElement>('[data-leader]');
         if (!svg) return;
@@ -578,10 +870,10 @@ export default function HeroSection() {
         svg.setAttribute('preserveAspectRatio', 'none');
 
         const right = c.side === 'right';
-        const sx = right ? shift.offsetLeft - 14 : shift.offsetLeft + shift.offsetWidth + 14;
-        const sy = shift.offsetTop + 36;
-        const ex = (c.pin.x / 100) * W;
-        const ey = (c.pin.y / 100) * H;
+        const sx = right ? shift.offsetLeft : shift.offsetLeft + shift.offsetWidth;
+        const sy = shift.offsetTop + 12;
+        const ex = pinPos[i].x;
+        const ey = pinPos[i].y;
 
         const dx = ex - sx;
         const dy = ey - sy;
@@ -589,37 +881,80 @@ export default function HeroSection() {
         if (Math.sign(dx) * (bx - sx) < 0) bx = sx + dx * 0.4;
 
         const ang = Math.atan2(ey - sy, ex - bx);
-        const gap = 22; // مسافة بين رأس السهم ومركز الحلقة
+        const gap = 42;
         const tx = ex - Math.cos(ang) * gap;
         const ty = ey - Math.sin(ang) * gap;
 
-        path.setAttribute('d', `M ${sx} ${sy} L ${bx} ${sy} L ${tx} ${ty}`);
+        const d = `M ${sx} ${sy} L ${bx} ${sy} L ${tx} ${ty}`;
+        path.setAttribute('d', d);
+        flow.setAttribute('d', d);
 
-        const size = 9;
+        const ph = 6;
         head.setAttribute(
           'd',
-          `M ${tx - size * Math.cos(ang - 0.5)} ${ty - size * Math.sin(ang - 0.5)} L ${tx} ${ty} L ${
-            tx - size * Math.cos(ang + 0.5)
-          } ${ty - size * Math.sin(ang + 0.5)}`
+          `M ${tx - Math.sin(ang) * ph} ${ty + Math.cos(ang) * ph} L ${tx + Math.sin(ang) * ph} ${
+            ty - Math.cos(ang) * ph
+          }`
         );
+
+        start.setAttribute('cx', String(sx));
+        start.setAttribute('cy', String(sy));
+        start.setAttribute('r', '3.5');
 
         const len = path.getTotalLength();
         leaderEls[i].len = len;
-        path.style.strokeDasharray = String(len);
-        chState[i].inV = -1; // نجبر إعادة رسم الخط بالأبعاد الجديدة
+        path.style.strokeDasharray = `${len} ${len}`;
+        chState[i].inV = -1;
       });
+      lastP = -1; // يجبر إعادة كتابة المراحل بعد أي تغيير في المقاسات
     };
 
     buildLeaders();
+
+    // إعادة الحساب بتتجمّع في فريم واحد بدل ما تتكرر مع كل تغيير في المقاس
+    let roRaf = 0;
     const resizeObserver = new ResizeObserver(() => {
-      fitCanvas();
-      renderFrame(lastIndex);
-      buildLeaders();
+      if (roRaf) return;
+      roRaf = requestAnimationFrame(() => {
+        roRaf = 0;
+        if (disposed) return;
+        fitCanvas();
+        fitLoader();
+        buildLeaders();
+      });
     });
     resizeObserver.observe(section);
-    void document.fonts?.ready.then(() => !disposed && buildLeaders());
+    void document.fonts?.ready.then(() => {
+      if (disposed) return;
+      buildLeaders();
+      fitLoader();
+    });
 
     /* ---------- المراحل: كل حاجة مربوطة بالسكرول (scrub) ---------- */
+
+    const writeLeader = (i: number) => {
+      const st = chState[i];
+      const { path, head, flow, start, len } = leaderEls[i];
+      if (!path || !head || !flow || !start || !len) return;
+
+      const drawP = easeInOut(clamp01((st.inV - 0.2) / 0.6));
+      const exitP = st.outV > 0 ? easeIn(clamp01(st.outV * 1.25)) : 0;
+
+      path.style.strokeDashoffset = String(exitP > 0 ? -len * exitP : len * (1 - drawP));
+      path.style.opacity = drawP > 0.004 ? '1' : '0';
+      start.style.opacity = drawP > 0.004 && exitP < 0.9 ? '1' : '0';
+      head.style.opacity = exitP > 0.02 ? '0' : String(clamp01((drawP - 0.92) / 0.08));
+      flow.style.visibility = drawP > 0.999 && exitP === 0 ? 'visible' : 'hidden';
+    };
+
+    // قوس العدّاد: الأساس من المرحلة + الباقي بيتعبّى لما المؤشر يقرّب ("شحن" النقطة)
+    const writeArc = (i: number) => {
+      const el = arcEls[i];
+      if (!el) return;
+      const base = CHAPTERS[i].pin.fill * easeOut(clamp01((chState[i].inV - 0.35) / 0.5));
+      const val = base + (1 - base) * near[i];
+      el.style.strokeDashoffset = (100 * (1 - val)).toFixed(2);
+    };
 
     const writeChapter = (i: number, p: number) => {
       const layer = layers[i];
@@ -633,65 +968,290 @@ export default function HeroSection() {
 
       if (visible !== st.vis) {
         layer.style.visibility = visible ? 'visible' : 'hidden';
+        layer.dataset.on = String(visible);
         st.vis = visible;
       }
       if (!visible) {
-        st.inV = -1;
-        st.outV = -1;
+        if (st.inV !== -1 || st.outV !== -1) {
+          st.inV = -1;
+          st.outV = -1;
+          writeChapterLines(i);
+          writeArc(i);
+        }
         return;
       }
 
       const tin = Math.round(clamp01(t / 0.3) * 1000) / 1000;
       const tout = last ? 0 : Math.round(clamp01((t - 0.86) / 0.14) * 1000) / 1000;
+      let dirty = false;
 
       if (tin !== st.inV) {
         st.inV = tin;
-        layer.style.setProperty('--in', String(tin));
 
-        // العدّادات (نفس توقيت مجموعة المواصفات في الـ CSS)
-        const pStats = easeOut(clamp01((tin - 4 * 0.07) * 1.97));
+        const pFigure = easeOut(clamp01((tin - FIGURE_K * 0.06) * 2));
         counters[i].forEach(({ el, target }) => {
-          const text = fmt(Math.round(target * pStats));
+          const text = fmt(Math.round(target * pFigure));
           if (el.textContent !== text) el.textContent = text;
         });
-
-        // رسم خط السهم
-        const { path, head, len } = leaderEls[i];
-        if (path && head && len) {
-          const drawP = easeInOut(clamp01((tin - 0.2) / 0.6));
-          path.style.strokeDashoffset = String(len * (1 - drawP));
-          path.style.opacity = drawP > 0.004 ? '1' : '0';
-          head.style.opacity = String(clamp01((drawP - 0.92) / 0.08));
-        }
+        writeArc(i);
+        dirty = true;
       }
 
       if (tout !== st.outV) {
         st.outV = tout;
-        layer.style.setProperty('--out', String(tout));
+        dirty = true;
+      }
+
+      if (dirty) {
+        const veil = veils[i];
+        if (veil) veil.style.opacity = (easeOut(tin) * (1 - easeInOut(tout))).toFixed(3);
+        writeLeader(i);
+        writeChapterLines(i);
       }
     };
 
-    const updateSegments = (p: number) => {
+    /* ---------- البطارية: السكرول = نسبة الشحن ---------- */
+
+    const updateBattery = (p: number) => {
       let active = -1;
+      let total = 0;
+
       CHAPTERS.forEach((c, i) => {
         const from = c.start;
         const to = i < CHAPTERS.length - 1 ? CHAPTERS[i + 1].start : 1;
         const fill = clamp01((p - from) / (to - from));
-        const el = segFillRef.current[i];
+        total += fill;
+        const el = cellFillRef.current[i];
         if (el) el.style.transform = `scaleX(${fill})`;
         if (p >= from && p < to) active = i;
       });
-      if (active !== activeSeg) {
-        activeSeg = active;
-        segRef.current.forEach((btn, i) => {
+
+      const pct = Math.round((total / CHAPTERS.length) * 100);
+      if (pct !== lastPct) {
+        lastPct = pct;
+        if (pctRef.current) pctRef.current.textContent = String(pct);
+      }
+
+      if (active !== activeCell) {
+        // دخول المرحلة يطلق نبضة ضوئية خفيفة عند نقطة المنتج.
+        if (active >= 0 && activeCell !== -2) {
+          const pin = pinPos[active];
+          triggerWave(pin.x / Math.max(1, W), pin.y / Math.max(1, H), 0.5);
+        }
+        activeCell = active;
+        cellRef.current.forEach((btn, i) => {
           if (btn) btn.dataset.active = String(i === active);
         });
       }
+
+      if (chargeNameRef.current) {
+        const name =
+          active >= 0
+            ? CHAPTERS[active].eyebrow
+            : pct >= 100
+              ? 'Fully charged'
+              : pct > 0
+                ? 'Charging'
+                : 'Plugged in';
+        if (chargeNameRef.current.textContent !== name) chargeNameRef.current.textContent = name;
+      }
+    };
+
+    /* ---------- الماوس كل فريم ---------- */
+
+    const updatePointer = () => {
+      if (!fine) return;
+
+      let strongest = 0;
+      CHAPTERS.forEach((_, i) => {
+        const pinEl = pinEls[i];
+        if (!pinEl) return;
+
+        let target = 0;
+        if (chState[i].vis && glowTarget > 0) {
+          const d = Math.hypot(cx - pinPos[i].x, cy - pinPos[i].y);
+          const raw = clamp01(1 - (d - 36) / 150);
+          target = raw * raw * (3 - 2 * raw);
+          if (target > strongest) {
+            strongest = target;
+            arcX = pinPos[i].x;
+            arcY = pinPos[i].y;
+          }
+        }
+
+        const next = near[i] + (target - near[i]) * 0.14;
+        if (Math.abs(next - near[i]) > 0.0005) {
+          near[i] = next;
+          pinEl.style.setProperty('--near', next.toFixed(3));
+          writeArc(i);
+        }
+      });
+
+      glowV += (glowTarget - glowV) * 0.08;
+      arcStrength += (strongest - arcStrength) * 0.18;
+    };
+
+    const drawPointerFx = () => {
+      if (!fx || !fctx) return;
+
+      // المؤشر: بنكتب الـ style بس لو ظاهر أو لسه لازم يختفي
+      if (cursorEl) {
+        const shown = glowV > 0.004;
+        if (shown || cursorShown) {
+          cursorEl.style.transform = `translate3d(${cx.toFixed(1)}px, ${cy.toFixed(1)}px, 0)`;
+          cursorEl.style.opacity = shown ? glowV.toFixed(2) : '0';
+          cursorShown = shown;
+        }
+        const isNear = arcStrength > 0.32;
+        if (isNear !== lastNear) {
+          lastNear = isNear;
+          cursorEl.dataset.near = String(isNear);
+        }
+      }
+
+      const intensity = arcStrength * glowV;
+      const hasArc = fine && intensity >= 0.08;
+      const hasRipples = clickRipples.length > 0;
+
+      // مفيش حاجة تترسم: ننضّف مرة واحدة بس وبعدين نسيب الكانفاس في حاله
+      if (!hasArc && !hasRipples) {
+        if (fxDrawn) {
+          fctx.setTransform(fdpr, 0, 0, fdpr, 0, 0);
+          fctx.clearRect(0, 0, W, H);
+          fxDrawn = false;
+        }
+        return;
+      }
+
+      fxDrawn = true;
+      fctx.setTransform(fdpr, 0, 0, fdpr, 0, 0);
+      fctx.clearRect(0, 0, W, H);
+
+      const now = performance.now();
+      for (let i = clickRipples.length - 1; i >= 0; i -= 1) {
+        const ripple = clickRipples[i];
+        const age = (now - ripple.startedAt) / 520;
+        if (age >= 1) {
+          clickRipples.splice(i, 1);
+          continue;
+        }
+
+        const fade = Math.pow(1 - age, 1.5);
+        const expansion = 1 - Math.pow(1 - age, 2);
+        const radius = 6 + expansion * 30;
+        fctx.globalCompositeOperation = 'lighter';
+        fctx.beginPath();
+        fctx.arc(ripple.x, ripple.y, radius, 0, Math.PI * 2);
+        fctx.strokeStyle = `rgba(56, 207, 232, ${(fade * 0.4).toFixed(3)})`;
+        fctx.lineWidth = 1 + fade * 0.8;
+        fctx.shadowColor = 'rgba(56, 207, 232, 0.6)';
+        fctx.shadowBlur = 6 * fade;
+        fctx.stroke();
+      }
+      fctx.shadowBlur = 0;
+      fctx.globalCompositeOperation = 'source-over';
+
+      if (!hasArc) return;
+
+      const dx = arcX - cx;
+      const dy = arcY - cy;
+      const length = Math.hypot(dx, dy);
+      if (length < 1) return;
+
+      const nx = -dy / length;
+      const ny = dx / length;
+      const segments = 12;
+      const points = Array.from({ length: segments + 1 }, (_, i) => {
+        const t = i / segments;
+        const envelope = Math.sin(t * Math.PI);
+        const flicker = Math.sin(elapsed * 19 + i * 2.45);
+        const offset = flicker * envelope * (3 + speedN * 7) * intensity;
+        return {
+          x: cx + dx * t + nx * offset,
+          y: cy + dy * t + ny * offset,
+        };
+      });
+
+      const strokeArc = () => {
+        fctx.beginPath();
+        fctx.moveTo(points[0].x, points[0].y);
+        points.slice(1).forEach(({ x, y }) => fctx.lineTo(x, y));
+        fctx.stroke();
+      };
+
+      fctx.globalCompositeOperation = 'lighter';
+      fctx.lineCap = 'round';
+      fctx.lineJoin = 'round';
+      fctx.shadowColor = 'rgba(56, 207, 232, 0.8)';
+      fctx.shadowBlur = 12 * intensity;
+      fctx.strokeStyle = `rgba(56, 207, 232, ${(0.2 + intensity * 0.38).toFixed(3)})`;
+      fctx.lineWidth = 2.8 * intensity;
+      strokeArc();
+
+      fctx.shadowBlur = 4 * intensity;
+      fctx.strokeStyle = `rgba(230, 252, 255, ${(0.32 + intensity * 0.6).toFixed(3)})`;
+      fctx.lineWidth = 0.8 + intensity * 0.8;
+      strokeArc();
+
+      if (intensity > 0.42) {
+        const branch = points[Math.floor(segments * 0.62)];
+        const branchSize = 10 * intensity;
+        fctx.shadowBlur = 3;
+        fctx.strokeStyle = `rgba(160, 240, 250, ${(intensity * 0.5).toFixed(3)})`;
+        fctx.lineWidth = 0.7;
+        fctx.beginPath();
+        fctx.moveTo(branch.x, branch.y);
+        fctx.lineTo(branch.x + nx * branchSize, branch.y + ny * branchSize);
+        fctx.stroke();
+      }
+
+      fctx.shadowBlur = 0;
+      fctx.globalCompositeOperation = 'source-over';
+    };
+
+    /* ---------- الافتتاحية: بتتحدّث بس وقت ما يكون فيه تغيير ---------- */
+
+    const updateIntro = (p: number) => {
+      if (!introEl) return;
+      const f = clamp01(p / 0.06);
+      let sum = 0;
+      for (let i = 0; i < introIn.length; i += 1) sum += introIn[i].v;
+      if (f === lastIntroF && sum === lastIntroSum) return;
+      lastIntroF = f;
+      lastIntroSum = sum;
+
+      if (introVeil) {
+        introVeil.style.opacity = ((sum / Math.max(1, introIn.length)) * (1 - f)).toFixed(3);
+      }
+
+      const allIn = introIn.every(({ v: iv }) => iv >= 1);
+      const onStr = String(allIn);
+      if (introEl.dataset.on !== onStr) introEl.dataset.on = onStr;
+
+      if (f >= 1 && allIn) {
+        if (introEl.style.visibility !== 'hidden') introEl.style.visibility = 'hidden';
+        // آخر كتابة قبل الإخفاء عشان لو رجع السكرول لفوق يبقى الوضع سليم
+      } else if (introEl.style.visibility !== 'visible') {
+        introEl.style.visibility = 'visible';
+      }
+
+      introSplits.forEach((split, i) => {
+        const enterY = 120 * (1 - introIn[i].v);
+        const exitY = -120 * easeInOut(f);
+        const y = reduceMotion ? 0 : introIn[i].v < 1 ? enterY : exitY;
+        split.lines.forEach((line) => setLineY(line, y));
+      });
     };
 
     /* ---------- اللوب الرئيسي: الفريم = السكرول مباشرة ---------- */
 
-    const tick = () => {
+    let prevTickX = -9999;
+    let prevTickY = -9999;
+
+    const tick = (_time: number, deltaTime: number) => {
+      const dt = Math.min(deltaTime / 1000, 0.05) || 0.016;
+      elapsed += dt;
+
       const p = progress;
       const index = clampIndex(Math.round(p * (FRAME_COUNT - 1)));
 
@@ -700,19 +1260,90 @@ export default function HeroSection() {
         lastIndex = index;
         pump();
       }
-      renderFrame(index);
 
-      CHAPTERS.forEach((_, i) => writeChapter(i, p));
-      updateSegments(p);
+      // سرعة السكرول (بإشارة) + دفعة الإطلاق
+      const rawV = clampR(lenis.velocity / 35, -3, 3);
+      vel += (rawV - vel) * 0.1;
+      const v = reduceMotion ? 0 : vel + launch.v;
+      const speed = Math.min(Math.abs(v), 3);
 
-      if (introRef.current) {
-        const f = clamp01(p / 0.06);
-        introRef.current.style.opacity = String(1 - f);
-        introRef.current.style.transform = `translate3d(0, ${-f * 60}px, 0)`;
-        introRef.current.style.visibility = f >= 1 ? 'hidden' : 'visible';
+      // المراحل والبطارية: مفيش داعي نلمسها لو السكرول ثابت
+      if (p !== lastP) {
+        lastP = p;
+        for (let i = 0; i < CHAPTERS.length; i += 1) writeChapter(i, p);
+        updateBattery(p);
       }
+
+      // سرعة المؤشر لتغذية شدة الأثر الضوئي.
+      if (fine && glowTarget > 0) {
+        const sp =
+          prevTickX > -5000
+            ? Math.min(1, Math.hypot(mx - prevTickX, my - prevTickY) / Math.max(dt, 0.001) / 2200)
+            : 0;
+        speedN += (sp - speedN) * (sp > speedN ? 0.2 : 0.035);
+        prevTickX = mx;
+        prevTickY = my;
+      } else {
+        speedN += (0 - speedN) * 0.12;
+        prevTickX = -9999;
+      }
+
+      // تنعيم موضع المؤشر وإخفاء أثره تدريجيًا عند مغادرة القسم.
+      if (fine && glowTarget > 0) {
+        cx += (mx - cx) * 0.18;
+        cy += (my - cy) * 0.18;
+      }
+
+      updatePointer();
+
+      let anyWave = false;
+      for (let i = 0; i < waves.length; i += 1) {
+        const w = waves[i];
+        if (w.t >= 0) {
+          w.t += dt / 1.2;
+          if (w.t > 1) {
+            w.t = -1;
+            renderDirty = true; // آخر فريم نظيف بعد انتهاء الموجة
+          }
+        }
+        if (w.t >= 0) anyWave = true;
+        const b = i * 4;
+        P.waves[b] = w.x;
+        P.waves[b + 1] = w.y;
+        P.waves[b + 2] = w.t;
+        P.waves[b + 3] = w.amp;
+      }
+
+      // حركة بسيطة مع سرعة السكرول؛ أثر المؤشر نفسه يرسمه الشيدر.
+      const geo = speed * 0.02;
+      P.zoom = geo < 0.0005 ? 1 : 1 + geo;
+      P.shiftX = 0;
+      P.shiftY = 0;
+
+      // نرسم الفريم بس لو فعلاً فيه حاجة اتغيّرت
+      const needsRender =
+        renderDirty ||
+        anyWave ||
+        index !== lastWanted ||
+        Math.abs(P.zoom - lastZoom) > 0.0002 ||
+        (renderedFrame !== index && bitmapVersion !== lastRenderedVersion);
+
+      if (needsRender && renderFrame(index)) {
+        renderDirty = false;
+        lastWanted = index;
+        lastZoom = P.zoom;
+        lastRenderedVersion = bitmapVersion;
+      }
+
+      drawPointerFx();
+      updateIntro(p);
+
       if (hintRef.current) {
-        hintRef.current.style.opacity = String(Math.min(hintIn.v, clamp01(1 - p * 25)));
+        const o = Math.min(hintIn.v, clamp01(1 - p * 25));
+        if (Math.abs(o - lastHint) > 0.004) {
+          lastHint = o;
+          hintRef.current.style.opacity = o.toFixed(3);
+        }
       }
     };
 
@@ -723,6 +1354,7 @@ export default function HeroSection() {
       start: 'top top',
       end: () => `+=${window.innerHeight * SCROLL_SCREENS}`,
       pin: true,
+      anticipatePin: 1,
       invalidateOnRefresh: true,
       onRefresh: (self) => {
         progress = self.progress;
@@ -744,17 +1376,28 @@ export default function HeroSection() {
 
     pump();
     gsap.ticker.add(tick);
+    gsap.ticker.add(loaderTick);
 
     return () => {
       disposed = true;
       window.clearTimeout(fallback);
+      if (roRaf) cancelAnimationFrame(roRaf);
       resizeObserver.disconnect();
+      section.removeEventListener('pointerdown', onPress);
+      section.removeEventListener('pointermove', onMove);
+      section.removeEventListener('pointerleave', onLeave);
+      delete section.dataset.fx;
       gsap.ticker.remove(tick);
+      gsap.ticker.remove(loaderTick);
       gsap.ticker.remove(lenisRaf);
+      gsap.killTweensOf([stage, finishing, launch, hintIn, introIn]);
       lenis.destroy();
       trigger.kill();
       revealTl?.kill();
       goToRef.current = null;
+      introSplits.forEach((split) => split.revert());
+      chapterSplits.flat().forEach((split) => split.revert());
+      renderer.dispose();
       abort.abort();
       bitmaps.forEach((bitmap) => bitmap.close());
       bitmaps.clear();
@@ -775,35 +1418,43 @@ export default function HeroSection() {
           role="img"
           aria-label="Anker 165W Power Bank showcase"
         />
-        <div className={styles.vignette} aria-hidden="true" />
+        <canvas ref={fxRef} className={styles.fx} aria-hidden="true" />
       </div>
 
-      {/* الافتتاحية */}
+      <div ref={cursorRef} className={styles.cursor} aria-hidden="true">
+        <svg viewBox="0 0 18 18">
+          <path d="M6 2H2v4 M12 2h4v4 M16 12v4h-4 M6 16H2v-4" />
+          <circle cx="9" cy="9" r="1.5" />
+        </svg>
+      </div>
+
+      {/* الافتتاحية: كل سطر يظهر من أسفل ويخرج للأعلى */}
       <div ref={introRef} className={styles.intro}>
-        <span className={styles.introEyebrow} data-ifade>
-          <span className={styles.introDot} aria-hidden="true" />
+        <div data-veil className={styles.introVeil} aria-hidden="true" />
+        <span className={styles.introEyebrow} data-ix>
           Anker Prime 165W Power Bank
+          <span className={styles.introDot} aria-hidden="true" />
         </span>
         <h1 className={styles.introTitle}>
-          <span className={styles.mask}>
-            <span className={styles.maskInner} data-iline>
-              Power without
-            </span>
+          <span className={styles.introLine} data-ix>
+            Power without
           </span>
-          <span className={styles.mask}>
-            <span className={`${styles.maskInner} ${styles.light}`} data-iline>
-              limits.
-            </span>
+          <span className={styles.introLine} data-ix>
+            limits.
           </span>
         </h1>
-        <p className={styles.introText} data-ifade>
+        <p className={styles.introText} data-ix>
           Scroll to see what 165W of portable power really means.
         </p>
-        <div className={styles.introChips} data-ifade>
+        <div className={styles.introChips}>
           {INTRO_CHIPS.map((chip) => (
-            <div key={chip.label} className={styles.chip}>
-              <span className={styles.chipValue}>{chip.value}</span>
-              <span className={styles.chipLabel}>{chip.label}</span>
+            <div key={chip.label}>
+              <span className={styles.chipValue} data-ix>
+                {chip.value}
+              </span>
+              <span className={styles.chipLabel} data-ix>
+                {chip.label}
+              </span>
             </div>
           ))}
         </div>
@@ -816,38 +1467,53 @@ export default function HeroSection() {
 
           return (
             <div
-              key={chapter.title}
+              key={chapter.eyebrow}
               ref={(el) => {
                 layersRef.current[i] = el;
               }}
               className={`${styles.layer} ${isRight ? styles.layerRight : styles.layerLeft}`}
-              style={{ '--dir': isRight ? 1 : -1 } as CSSProperties}
             >
               <div
-                className={`${styles.shade} ${isRight ? styles.shadeRight : styles.shadeLeft}`}
+                data-veil
+                className={`${styles.veil} ${isRight ? styles.veilRight : styles.veilLeft}`}
                 aria-hidden="true"
               />
 
-              {/* خط التوجيه والسهم */}
               <svg className={styles.leader} data-leader aria-hidden="true">
                 <path data-lpath className={styles.leaderPath} />
+                <path data-lflow className={styles.leaderFlow} />
                 <path data-lhead className={styles.leaderHead} />
+                <circle data-lstart className={styles.leaderStart} />
               </svg>
 
-              {/* الحلقة على المنتج + الاسم */}
               <div
-                className={`${styles.pin} ${styles.rv} ${isRight ? styles.pinRight : styles.pinLeft}`}
-                style={k(5, { left: `${chapter.pin.x}%`, top: `${chapter.pin.y}%` })}
+                data-pin
+                className={`${styles.pin} ${isRight ? styles.pinRight : styles.pinLeft}`}
+                style={
+                  {
+                    left: `${chapter.pin.x}%`,
+                    top: `${chapter.pin.y}%`,
+                  } as CSSProperties
+                }
                 aria-hidden="true"
               >
-                <span className={styles.ring} />
-                <span className={styles.ringDot} />
-                <span className={`${styles.pinLabel} ${styles.rv}`} style={k(6)}>
-                  {chapter.pin.label}
-                </span>
+                <svg className={styles.gauge} viewBox="-40 -40 80 80">
+                  <circle className={styles.gTicks} r="34" />
+                  <circle className={styles.gTrack} r="26" />
+                  <circle data-garc className={styles.gArc} r="26" pathLength={100} />
+                  <circle className={styles.gPing} r="26" />
+                  <circle className={styles.gDot} r="3" />
+                </svg>
+                <div className={styles.tag}>
+                  <span className={styles.tagName} data-reveal-lines>
+                    {chapter.pin.label}
+                  </span>
+                  <span className={styles.tagMore} data-reveal-lines>
+                    {chapter.pin.detail}
+                  </span>
+                </div>
               </div>
 
-              {/* اللوحة */}
               <div
                 ref={(el) => {
                   shiftsRef.current[i] = el;
@@ -855,78 +1521,47 @@ export default function HeroSection() {
                 className={styles.shift}
               >
                 <div className={styles.content}>
-                  <div className={`${styles.meta} ${styles.rv}`} style={k(0)}>
-                    <span className={styles.metaIcon}>
-                      <Icon name={chapter.icon} size={18} />
-                    </span>
-                    <span className={styles.eyebrow}>{chapter.eyebrow}</span>
+                  <div className={`${styles.label} ${isRight ? styles.labelRight : ''}`}>
+                    <span className={styles.labelNode} aria-hidden="true" />
+                    <span data-reveal-lines>{chapter.eyebrow}</span>
+                    <span className={styles.labelRule} aria-hidden="true" />
                   </div>
 
-                  <h2 className={styles.title}>
-                    <span className={styles.mask}>
-                      <span className={`${styles.maskInner} ${styles.rv}`} style={k(1)}>
-                        {chapter.title}
-                      </span>
-                    </span>
-                    <span className={styles.mask}>
-                      <span
-                        className={`${styles.maskInner} ${styles.light} ${styles.rv}`}
-                        style={k(2)}
-                      >
-                        {chapter.accent}
-                      </span>
-                    </span>
+                  <div className={styles.mask}>
+                    <div className={styles.figure} data-reveal-item>
+                      <b data-count={chapter.figure.value}>{fmt(chapter.figure.value)}</b>
+                      <small>{chapter.figure.unit}</small>
+                    </div>
+                  </div>
+
+                  <p className={styles.figLabel} data-reveal-lines>
+                    {chapter.figure.label}
+                  </p>
+
+                  <h2 className={styles.headline} data-reveal-lines>
+                    {chapter.headline}
                   </h2>
 
-                  <p className={`${styles.text} ${styles.rv}`} style={k(3)}>
+                  <p className={styles.text} data-reveal-lines>
                     {chapter.text}
                   </p>
 
-                  <div
-                    className={`${styles.stats} ${styles.rv}`}
-                    style={k(4, { gridTemplateColumns: `repeat(${chapter.stats.length}, 1fr)` })}
-                  >
-                    {chapter.stats.map((stat) => (
-                      <div
-                        key={stat.label}
-                        className={styles.stat}
-                        style={{ '--fill': stat.fill / 100 } as CSSProperties}
-                      >
-                        <span className={styles.statValue}>
-                          <b data-count={stat.value}>{fmt(stat.value)}</b>
-                          <small>{stat.suffix}</small>
-                        </span>
-                        <span className={styles.statLabel}>{stat.label}</span>
-                        <span className={styles.statBar}>
-                          <span />
-                        </span>
+                  <dl className={styles.specs}>
+                    {chapter.specs.map((spec) => (
+                      <div key={spec.label} className={styles.spec}>
+                        <dt data-reveal-lines>{spec.label}</dt>
+                        <dd data-reveal-lines>{spec.value}</dd>
                       </div>
                     ))}
-                  </div>
-
-                  <ul className={styles.features}>
-                    {chapter.features.map((feature, f) => (
-                      <li
-                        key={feature.title}
-                        className={`${styles.feature} ${styles.rv}`}
-                        style={k(5 + f)}
-                      >
-                        <span className={styles.fIcon}>
-                          <Icon name={feature.icon} size={18} />
-                        </span>
-                        <span className={styles.fText}>
-                          <strong>{feature.title}</strong>
-                          <span>{feature.desc}</span>
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
+                  </dl>
 
                   {chapter.cta && (
-                    <a href="#collection" className={`${styles.cta} ${styles.rv}`} style={k(7)}>
-                      <span>{chapter.cta}</span>
-                      <Icon name="arrowRight" size={16} />
-                    </a>
+                    <div className={styles.ctaWrap}>
+                      <a href="#collection" className={styles.cta}>
+                        <span data-reveal-lines>{chapter.cta}</span>
+                        <ArrowIcon size={16} />
+                      </a>
+                    </div>
                   )}
                 </div>
               </div>
@@ -941,46 +1576,108 @@ export default function HeroSection() {
         <span className={styles.hintLine} />
       </div>
 
-      {/* الشريط السفلي: تقدّم + تنقل بين المراحل */}
-      <nav ref={bottombarRef} className={styles.bottombar} aria-label="Chapters">
-        {CHAPTERS.map((chapter, i) => (
-          <button
-            key={chapter.eyebrow}
-            type="button"
-            ref={(el) => {
-              segRef.current[i] = el;
-            }}
-            className={styles.seg}
-            data-active="false"
-            onClick={() => goToRef.current?.(i)}
-          >
-            <span className={styles.segLabel}>
-              <em>{String(i + 1).padStart(2, '0')}</em>
-              <span className={styles.segName}>{chapter.eyebrow}</span>
-            </span>
-            <span className={styles.segTrack}>
-              <span
-                ref={(el) => {
-                  segFillRef.current[i] = el;
-                }}
-                className={styles.segFill}
-              />
-            </span>
-          </button>
-        ))}
+      {/* الشحن: البطارية بدل شريط التقدّم. السكرول = نسبة الشحن، وكل خلية = مرحلة */}
+      <nav ref={batteryRef} className={styles.battery} aria-label="Chapters">
+        <div className={styles.charge} aria-hidden="true">
+          <BoltIcon size={16} />
+          <span className={styles.pct}>
+            <span ref={pctRef}>0</span>
+            <i>%</i>
+          </span>
+        </div>
+
+        <div className={styles.cells}>
+          {CHAPTERS.map((chapter, i) => (
+            <button
+              key={chapter.eyebrow}
+              type="button"
+              ref={(el) => {
+                cellRef.current[i] = el;
+              }}
+              className={styles.cell}
+              data-active="false"
+              aria-label={chapter.eyebrow}
+              onClick={() => goToRef.current?.(i)}
+            >
+              <span className={styles.cellBody}>
+                <span
+                  ref={(el) => {
+                    cellFillRef.current[i] = el;
+                  }}
+                  className={styles.cellFill}
+                />
+              </span>
+              <span className={styles.cellTip}>{chapter.eyebrow}</span>
+            </button>
+          ))}
+        </div>
+
+        <span ref={chargeNameRef} className={styles.chargeName}>
+          Plugged in
+        </span>
       </nav>
 
-      {/* اللودر */}
+      {/* اللودر: شحن الباور بانك ثم فتح الشاشة نصفين */}
       <div ref={loaderRef} className={styles.loader} aria-hidden="true">
-        <span className={styles.loaderBrand}>{BRAND}</span>
-        <div className={styles.loaderMeta}>
-          <span className={styles.loaderNum}>
+        <div ref={panelTopRef} className={`${styles.panel} ${styles.panelTop}`} />
+        <div ref={panelBottomRef} className={`${styles.panel} ${styles.panelBottom}`} />
+        <canvas ref={loaderCanvasRef} className={styles.loaderCanvas} />
+
+        <div ref={loaderCoreRef} className={styles.loaderCore}>
+          <svg ref={loaderRingRef} className={styles.loaderRing} viewBox="-120 -120 240 240">
+            <circle className={styles.lrTicks} r="108" />
+            <circle className={styles.lrTrack} r="92" />
+            <circle ref={loaderArcRef} className={styles.lrArc} r="92" pathLength={100} />
+            <circle className={styles.lrInner} r="76" />
+
+            {/* الباور بانك: منفذ + جسم + 4 خلايا بتتعبّى من تحت لفوق */}
+            <rect className={styles.lbPort} x="-9" y="-60" width="18" height="7" rx="2.5" />
+            <rect className={styles.lbBody} x="-30" y="-54" width="60" height="108" rx="14" />
+            {[0, 1, 2, 3].map((j) => (
+              <g key={j}>
+                <rect className={styles.lbCellBase} x="-22" y={22 - j * 20} width="44" height="16" rx="4" />
+                <rect
+                  ref={(el) => {
+                    loaderCellRef.current[j] = el;
+                  }}
+                  className={styles.lbCellFill}
+                  x="-22"
+                  y={22 - j * 20}
+                  width="44"
+                  height="16"
+                  rx="4"
+                />
+              </g>
+            ))}
+          </svg>
+
+          <div className={styles.loaderNum}>
             <span ref={loaderNumRef}>00</span>
-          </span>
-          <div className={styles.loaderTrack}>
-            <div ref={loaderBarRef} className={styles.loaderBar} />
+            <i>%</i>
           </div>
+
+          <div className={styles.loaderBrand}>
+            {BRAND.split('').map((ch, i) => (
+              <span
+                key={`${ch}-${i}`}
+                ref={(el) => {
+                  loaderLetterRef.current[i] = el;
+                }}
+                className={styles.loaderLetter}
+                data-on="false"
+              >
+                {ch}
+              </span>
+            ))}
+          </div>
+
+          <span ref={loaderStatusRef} className={styles.loaderStatus}>
+            Initializing
+          </span>
         </div>
+
+        <div ref={seamRef} className={styles.loaderSeam} />
+        <div ref={flashRef} className={styles.loaderFlash} />
       </div>
     </section>
   );

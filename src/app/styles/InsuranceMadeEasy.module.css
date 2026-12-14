@@ -32,6 +32,18 @@
   will-change: transform, opacity;
 }
 
+.container :global(.insuranceLine-mask) {
+  display: block;
+  overflow: hidden;
+  padding-bottom: 0.12em;
+  margin-bottom: -0.12em;
+}
+
+.container :global(.insuranceLine) {
+  display: block;
+  will-change: transform;
+}
+
 .title {
   font-size: 1.7rem;
   font-weight: bold;
