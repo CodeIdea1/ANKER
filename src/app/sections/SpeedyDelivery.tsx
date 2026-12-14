@@ -41,12 +41,12 @@ export default function SpeedyDelivery() {
     <section ref={containerRef} className={`${styles.container} section`}>
       <div ref={bgRef} className={styles.background}></div>
       <div ref={contentRef} className={styles.content}>
-        <h2 className={styles.title}>Ray-Ban and Oakley Meta AI Glasses Are Here</h2>
+        <h2 className={styles.title}>One bank. Three devices. Zero compromise.</h2>
         <p className={styles.description}>
-          Shop Meta AI Glasses by Ray-Ban and Oakley now.<br />
-          Starting from $75 a month with Klarna and PayPal.
+          Charge your laptop, tablet, and phone at full speed simultaneously.<br />
+          Available now with free express shipping on orders over $99.
         </p>
-        <button className={styles.button}>Shop AI GLASSES</button>
+        <button className={styles.button}>Shop Anker 165W</button>
       </div>
     </section>
   );

@@ -59,12 +59,12 @@ const Navbar = () => {
       <div ref={topNavRef} className={styles.topNav}>
         <div className={styles.topNavContent}>
           <div className={styles.promoText}>
-            45% Off Lenses + Free Case | Code: FEBSTYLE | Shop now
+            Free Express Shipping on Orders Over $99 | Code: POWER165 | Shop now
           </div>
           <CountdownTimer />
           <div className={styles.links}>
-            <a href="#terms">Terms &amp; Conditions</a>
-            <a href="#insurance">Use insurance benefits</a>
+            <a href="#warranty">Warranty & Support</a>
+            <a href="#compare">Compare Models</a>
           </div>
         </div>
       </div>
@@ -75,11 +75,11 @@ const Navbar = () => {
             <img src="/logo.png" alt="Logo" />
           </div>
           <ul className={styles.navLinks}>
-            <li><a href="#eyeglasses">Eyeglasses</a></li>
-            <li><a href="#sunglasses">Sunglasses</a></li>
-            <li><a href="#ai-glasses">AI Glasses</a></li>
-            <li><a href="#premium-brands">Premium Brands</a></li>
-            <li><a href="#lenses">Lenses</a></li>
+            <li><a href="#chargers">Chargers</a></li>
+            <li><a href="#power-banks">Power Banks</a></li>
+            <li><a href="#cables">Cables</a></li>
+            <li><a href="#accessories">Accessories</a></li>
+            <li><a href="#deals">Deals</a></li>
           </ul>
           <div className={styles.icons}>
             <div className={styles.searchContainer}>
@@ -96,7 +96,7 @@ const Navbar = () => {
               <input 
                 type="text" 
                 className={`${styles.searchInput} ${isSearchOpen ? styles.searchInputOpen : ''}`}
-                placeholder="Search glasses..."
+                placeholder="Search products..."
                 onBlur={() => setTimeout(() => setIsSearchOpen(false), 200)}
               />
             </div>

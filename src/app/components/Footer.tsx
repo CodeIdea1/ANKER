@@ -81,9 +81,9 @@ export default function Footer() {
     <footer ref={footerRef} className={styles.footer}>
       <div ref={contentRef} className={styles.content}>
         <div className={styles.section}>
-          <h3 className={styles.logo}>👓 NewGlasses</h3>
+          <h3 className={styles.logo}>⚡ Anker</h3>
           <p className={styles.description}>
-            Premium eyewear with quality lenses and competitive prices
+            Premium charging technology engineered for performance and reliability.
           </p>
           <div className={styles.socialIcons}>
             <a href="#" className={styles.socialIcon}><FaFacebookF /></a>
@@ -97,19 +97,19 @@ export default function Footer() {
           <h4 className={styles.sectionTitle}>Quick Links</h4>
           <ul className={styles.linkList}>
             <li><a href="#">Home</a></li>
-            <li><a href="#">Products</a></li>
-            <li><a href="#">Lenses</a></li>
-            <li><a href="#">About Us</a></li>
+            <li><a href="#">Power Banks</a></li>
+            <li><a href="#">Chargers</a></li>
+            <li><a href="#">About Anker</a></li>
           </ul>
         </div>
 
         <div className={styles.section}>
           <h4 className={styles.sectionTitle}>Our Services</h4>
           <ul className={styles.linkList}>
-            <li><a href="#">Free Consultation</a></li>
-            <li><a href="#">Fast Delivery</a></li>
-            <li><a href="#">Insurance</a></li>
-            <li><a href="#">Warranty</a></li>
+            <li><a href="#">Free Shipping Over $99</a></li>
+            <li><a href="#">18-Month Warranty</a></li>
+            <li><a href="#">Tech Support</a></li>
+            <li><a href="#">Returns</a></li>
           </ul>
         </div>
 
@@ -131,7 +131,7 @@ export default function Footer() {
       </div>
 
       <div className={styles.bottomBar}>
-        <p>© 2024 NewGlasses. All rights reserved</p>
+        <p>© 2024 Anker Innovations. All rights reserved</p>
       </div>
     </footer>
   );

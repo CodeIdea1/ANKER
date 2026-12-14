@@ -3,30 +3,30 @@ import { useState, useRef, useEffect } from 'react';
 import { gsap } from 'gsap';
 import styles from '../styles/LensTypes.module.css';
 
-const lensData = {
-  transitions: {
+const chargingData = {
+  laptop: {
     video: 'https://media.glasses.com/2021/CAMPAINGS/NEWGL/HP/VideoLenti/TRANSITIONS_D.mp4',
-    title: 'Transitions®',
-    description: 'They quickly darken in sunlight and fade back to clear indoors: protecting you from UV rays and filtering blue-violet light. Available in prescription and non-prescription glasses.',
-    buttonText: 'Shop Transitions® lenses'
+    title: 'Laptop Charging',
+    description: 'The 140W USB-C port charges a MacBook Pro 16" from 0 to 50% in under 50 minutes. Full charge in 100 minutes — the fastest available on any power bank today.',
+    buttonText: 'Learn about laptop charging'
   },
-  blueViolet: {
+  multi: {
     video: 'https://media.glasses.com/2021/CAMPAINGS/NEWGL/HP/VideoLenti/BLUELIGHT_D.mp4',
-    title: 'Blue-violet light lenses',
-    description: 'Designed to reduce exposure to blue-violet light from natural and artificial sources. Available in prescription and non-prescription glasses.',
-    buttonText: 'Shop Blue-violet light lenses'
+    title: 'Multi-Device',
+    description: 'Two USB-C ports and one USB-A port deliver simultaneous output without throttling. PowerIQ 4.0 distributes wattage intelligently across all connected devices.',
+    buttonText: 'Explore multi-device charging'
   },
-  prescriptionSun: {
+  phone: {
     video: 'https://media.glasses.com/2021/CAMPAINGS/NEWGL/HP/VideoLenti/SUN_D.mp4',
-    title: 'Prescription sun',
-    description: 'Protect your eyes from the sun, without compromising on your vision needs. Choose prescription sun lenses on any frame.',
-    buttonText: 'Shop Prescription sun lenses'
+    title: 'Phone Fast Charge',
+    description: 'Charges iPhone 15 Pro to 50% in 30 minutes via USB-C. Compatible with Samsung Super Fast Charge 2.0 and all major fast-charge standards.',
+    buttonText: 'View phone compatibility'
   }
 };
 
-export default function LensTypes() {
-  const [selected, setSelected] = useState<'transitions' | 'blueViolet' | 'prescriptionSun'>('prescriptionSun');
-  const [currentVideo, setCurrentVideo] = useState(lensData.prescriptionSun.video);
+export default function ChargingModes() {
+  const [selected, setSelected] = useState<'laptop' | 'multi' | 'phone'>('phone');
+  const [currentVideo, setCurrentVideo] = useState(chargingData.phone.video);
   const video1Ref = useRef<HTMLVideoElement>(null);
   const video2Ref = useRef<HTMLVideoElement>(null);
   const [activeVideo, setActiveVideo] = useState<1 | 2>(1);
@@ -35,7 +35,7 @@ export default function LensTypes() {
   const buttonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    const newVideo = lensData[selected].video;
+    const newVideo = chargingData[selected].video;
     if (newVideo === currentVideo) return;
 
     const currentRef = activeVideo === 1 ? video1Ref.current : video2Ref.current;
@@ -48,9 +48,7 @@ export default function LensTypes() {
     }
 
     gsap.to(currentRef, {
-      opacity: 0,
-      duration: 0.5,
-      ease: 'power2.inOut',
+      opacity: 0, duration: 0.5, ease: 'power2.inOut',
       onComplete: () => {
         setActiveVideo(activeVideo === 1 ? 2 : 1);
         setCurrentVideo(newVideo);
@@ -66,59 +64,34 @@ export default function LensTypes() {
 
   return (
     <section className={`${styles.container} section`}>
-      <video 
-        ref={video1Ref}
-        className={styles.backgroundVideo}
-        autoPlay 
-        loop 
-        muted 
-        playsInline
-        style={{ opacity: activeVideo === 1 ? 1 : 0 }}
-      >
+      <video ref={video1Ref} className={styles.backgroundVideo} autoPlay loop muted playsInline style={{ opacity: activeVideo === 1 ? 1 : 0 }}>
         <source src={currentVideo} type="video/mp4" />
       </video>
-      
-      <video 
-        ref={video2Ref}
-        className={styles.backgroundVideo}
-        loop 
-        muted 
-        playsInline
-        style={{ opacity: 0 }}
-      />
-      
+      <video ref={video2Ref} className={styles.backgroundVideo} loop muted playsInline style={{ opacity: 0 }} />
+
       <div className={styles.content}>
         <div className={styles.column}>
-          <h2 className={styles.mainTitle}>Our lenses</h2>
+          <h2 className={styles.mainTitle}>Charging modes</h2>
           <ul className={styles.lensOptions}>
-            <li 
-              className={selected === 'transitions' ? styles.active : ''}
-              onClick={() => setSelected('transitions')}
-            >
-              Transitions®
+            <li className={selected === 'laptop' ? styles.active : ''} onClick={() => setSelected('laptop')}>
+              Laptop
             </li>
-            <li 
-              className={selected === 'blueViolet' ? styles.active : ''}
-              onClick={() => setSelected('blueViolet')}
-            >
-              Blue-violet light
+            <li className={selected === 'multi' ? styles.active : ''} onClick={() => setSelected('multi')}>
+              Multi-device
             </li>
-            <li 
-              className={selected === 'prescriptionSun' ? styles.active : ''}
-              onClick={() => setSelected('prescriptionSun')}
-            >
-              Prescription sun
+            <li className={selected === 'phone' ? styles.active : ''} onClick={() => setSelected('phone')}>
+              Phone
             </li>
           </ul>
-          <button className={styles.discoverButton}>Discover all lenses</button>
+          <button className={styles.discoverButton}>Compare all models</button>
         </div>
 
         <div className={styles.column}></div>
 
         <div className={styles.column}>
-          <h3 ref={titleRef} className={styles.contentTitle}>{lensData[selected].title}</h3>
-          <p ref={descRef} className={styles.contentDescription}>{lensData[selected].description}</p>
-          <button ref={buttonRef} className={styles.shopButton}>{lensData[selected].buttonText}</button>
+          <h3 ref={titleRef} className={styles.contentTitle}>{chargingData[selected].title}</h3>
+          <p ref={descRef} className={styles.contentDescription}>{chargingData[selected].description}</p>
+          <button ref={buttonRef} className={styles.shopButton}>{chargingData[selected].buttonText}</button>
         </div>
       </div>
     </section>
