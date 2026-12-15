@@ -7,10 +7,13 @@
 }
 
 .title {
-  font-size:9.5rem;
+  margin: 0 0 10px;
+  font-size: clamp(1.25rem, 6.2vw, 6rem);
   font-weight: bold;
   color: #1515153f;
   text-align: center;
+  font-family: var(--font-display), system-ui, sans-serif;
+  white-space: nowrap;
 }
 
 .swiperContainer {
@@ -67,26 +70,27 @@
 
 .imageWrapper {
   width: 100%;
-  height: 200px;
-  border-radius: 10px;
+  aspect-ratio: 16 / 9;
+  border-radius: 12px;
   margin-bottom: 20px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   position: relative;
   outline: none;
   -webkit-tap-highlight-color: transparent;
   -webkit-touch-callout: none;
   -webkit-user-select: none;
   user-select: none;
-  overflow: visible;
+  overflow: hidden;
+  background: #e8e7e4;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06);
 }
 
 .productImage {
   position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: contain;
+  object-fit: cover;
+  object-position: center;
 }
 
 .productImage2 {
@@ -148,13 +152,9 @@
 @media (max-width: 768px) {
   
   .title {
-    font-size: 2rem;
+    margin-bottom: 8px;
   }
   
-  .imageWrapper {
-    height: 200px;
-  }
-
   .productCard {
     padding: 20px 0;
   }

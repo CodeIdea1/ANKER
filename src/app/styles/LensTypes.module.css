@@ -1,142 +1,275 @@
 .container {
   position: relative;
-  min-height: 600px;
+  display: grid;
+  width: min(94%, 1440px);
+  min-height: 640px;
+  grid-template-columns: minmax(0, 1.1fr) minmax(320px, 0.9fr);
+  align-items: center;
+  gap: clamp(40px, 8vw, 120px);
+  margin: clamp(48px, 8vw, 112px) auto;
+  padding: clamp(32px, 6vw, 88px);
   overflow: hidden;
-  width: 95%;
-  border-radius: 20px;
-  margin: auto;
-  margin-top: 100px;
+  isolation: isolate;
+  border: 1px solid rgba(56, 207, 232, 0.16);
+  border-radius: clamp(20px, 3vw, 32px);
+  background:
+    radial-gradient(ellipse at 14% 54%, rgba(56, 207, 232, 0.1), transparent 42%),
+    linear-gradient(125deg, #0b1317, #090c0f 70%);
+  color: #fff;
+  font-family: var(--font-sans), system-ui, sans-serif;
 }
 
-.backgroundVideo {
+.productPanel {
+  position: relative;
+  display: grid;
+  min-height: 500px;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 24px;
+  background: radial-gradient(ellipse at 50% 48%, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.015) 62%);
+}
+
+.imageGlow {
   position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  z-index: 0;
-  transition: opacity 0.5s ease;
+  width: 58%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: rgba(56, 207, 232, 0.14);
+  filter: blur(72px);
+  pointer-events: none;
+}
+
+.mainImageFrame {
+  position: relative;
+  z-index: 1;
+  width: min(76%, 440px);
+  height: 470px;
+  animation: imageReveal 0.35s ease both;
+}
+
+.productImage {
+  object-fit: contain;
+}
+
+.productBadge {
+  position: absolute;
+  z-index: 2;
+  top: 20px;
+  left: 20px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+  background: rgba(5, 10, 13, 0.7);
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  backdrop-filter: blur(12px);
+}
+
+.productBadge b {
+  padding-left: 10px;
+  border-left: 1px solid rgba(255, 255, 255, 0.24);
+  color: #fff;
 }
 
 .content {
-  position: relative;
-  z-index: 1;
-  display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
-  gap: 40px;
-  padding: 80px 40px;
-  max-width: 1400px;
-  margin: 0 auto;
+  max-width: 520px;
 }
 
-.column {
+.eyebrow {
   display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 22px;
+  color: #38cfe8;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+}
+
+.eyebrow::before {
+  width: 28px;
+  height: 1px;
+  background: currentColor;
+  content: '';
+}
+
+.title {
+  margin: 0 0 18px;
+  color: #fff;
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-size: clamp(40px, 5vw, 68px);
+  font-weight: 400;
+  letter-spacing: -0.045em;
+  line-height: 1.08;
+}
+
+.description {
+  max-width: 42ch;
+  margin: 0 0 36px;
+  color: rgba(238, 243, 246, 0.72);
+  font-size: 17px;
+  line-height: 1.7;
+}
+
+.selectedLabel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0 0 14px;
+  color: rgba(238, 243, 246, 0.56);
+  font-size: 13px;
+}
+
+.selectedLabel span {
+  color: #fff;
+  font-weight: 600;
+}
+
+.colorOptions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.colorOption {
+  display: flex;
+  min-width: 0;
   flex-direction: column;
-}
-
-.mainTitle {
-  font-size: 2.5rem;
-  font-weight: bold;
-  margin-bottom: 30px;
-  color: #000;
-}
-
-.lensOptions {
-  list-style: none;
-  padding: 0;
-  margin: 0 0 40px 0;
-}
-
-.lensOptions li {
-  font-size: 1.2rem;
-  padding: 15px 0;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.025);
+  color: rgba(238, 243, 246, 0.68);
+  font: inherit;
   cursor: pointer;
-  border-bottom: 1px solid #e0e0e0;
-  transition: color 0.4s cubic-bezier(0.4, 0, 0.2, 1), border-bottom 0.4s cubic-bezier(0.4, 0, 0.2, 1), transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-  color: #666;
-  font-weight: 600;
+  transition: border-color 0.2s ease, background 0.2s ease, color 0.2s ease;
 }
 
-.lensOptions li:hover {
-  color: #000;
-}
-
-.lensOptions li.active {
-  color: #000;
-  border-bottom: 2px solid #000;
-  transform: translateX(5px);
-}
-
-.discoverButton {
-  background-color: #000;
+.colorOption:hover,
+.colorOption.active {
+  border-color: rgba(56, 207, 232, 0.7);
+  background: rgba(56, 207, 232, 0.08);
   color: #fff;
-  padding: 15px 30px;
-  border: none;
-  font-size: 1rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-  align-self: flex-start;
 }
 
-.discoverButton:hover {
-  background-color: #333;
-  transform: translateY(-2px);
+.colorOption:focus-visible {
+  outline: 2px solid #38cfe8;
+  outline-offset: 3px;
 }
 
-.video {
+.thumbnail {
+  position: relative;
+  display: grid;
   width: 100%;
-  height: 100%;
-  object-fit: cover;
-  border-radius: 10px;
+  height: 76px;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.045);
 }
 
-.contentTitle {
-  font-size: 2rem;
-  font-weight: bold;
-  margin-bottom: 20px;
-  color: #000;
+.thumbnail img {
+  object-fit: contain;
 }
 
-.contentDescription {
-  font-size: 1.1rem;
-  line-height: 1.6;
-  color: #333;
-  margin-bottom: 30px;
-}
-
-.shopButton {
-  background-color: #000;
-  color: #fff;
-  padding: 15px 30px;
-  border: none;
-  font-size: 1rem;
+.colorName {
+  font-size: 12px;
   font-weight: 600;
-  cursor: pointer;
-  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-  align-self: flex-start;
+  text-align: center;
 }
 
-.shopButton:hover {
-  background-color: #333;
-  transform: translateY(-2px);
+@keyframes imageReveal {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
-@media (max-width: 1024px) {
+@media (max-width: 900px) {
+  .container {
+    min-height: 0;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 36px;
+    padding: clamp(24px, 6vw, 56px);
+  }
+
+  .productPanel {
+    min-height: 460px;
+  }
+
+  .mainImageFrame {
+    height: 420px;
+  }
+
   .content {
-    grid-template-columns: 1fr;
-    gap: 30px;
+    width: min(100%, 620px);
+    justify-self: center;
   }
 }
 
-@media (max-width: 768px) {
-  .container:has(.lensOptions li:last-child.active) .contentDescription {
-    color: #fff;
+@media (max-width: 560px) {
+  .container {
+    width: calc(100% - 32px);
+    gap: 28px;
+    margin-block: 48px;
+    padding: 20px;
   }
-  
-  .container:has(.lensOptions li:last-child.active) .lensOptions li:not(.active) {
-    color: #fff;
-    border-bottom-color: rgba(255, 255, 255, 0.3);
+
+  .productPanel {
+    min-height: 360px;
+  }
+
+  .mainImageFrame {
+    width: 82%;
+    height: 330px;
+  }
+
+  .productBadge {
+    top: 14px;
+    left: 14px;
+    font-size: 9px;
+  }
+
+  .description {
+    margin-bottom: 26px;
+    font-size: 15px;
+  }
+
+  .colorOptions {
+    gap: 8px;
+  }
+
+  .colorOption {
+    padding: 8px 6px;
+  }
+
+  .thumbnail {
+    height: 60px;
+  }
+
+  .colorName {
+    font-size: 11px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .productImage,
+  .colorOption {
+    animation: none;
+    transition: none;
   }
 }

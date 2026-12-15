@@ -634,7 +634,7 @@
 /* ---------- زر الشراء ---------- */
 
 /* مساحة حوالين الزرار عشان إطار الفوكس ما يتقصش */
-.ctaMask {
+.ctaWrap {
   padding: 6px;
   margin: 22px -6px -6px;
 }
@@ -1122,7 +1122,7 @@
   .spec {
     padding: 9px 0;
   }
-  .ctaMask {
+  .ctaWrap {
     margin-top: 12px;
   }
   .introChips {
@@ -1212,7 +1212,7 @@
   .spec:nth-child(n + 3) {
     display: none;
   }
-  .ctaMask {
+  .ctaWrap {
     margin-top: 10px;
   }
 

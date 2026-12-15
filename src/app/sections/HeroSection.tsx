@@ -46,8 +46,8 @@ const MAX_FETCHES = 6;
 const MAX_BG_FETCHES = 2;
 const MAX_DECODES = 3;
 
-// عدد الفريمات اللي لازم تتحمل قبل ما اللودر يفتح
-const PRELOAD_TARGET = 30;
+// عدد الفريمات المطلوبة لفتح الهيرو بسرعة مع وجود هامش للحركة الأولى
+const PRELOAD_TARGET = 12;
 
 // كثافة البكسل للكانفاس: الفريمات أصلاً 1920 عرض، فمفيش فايدة من رسم أعلى من كده بكتير
 const MAX_DPR = 1.5;
@@ -609,8 +609,8 @@ export default function HeroSection() {
       if (!ready) {
         const target = forced ? 1 : Math.min(1, loaded / PRELOAD_TARGET);
         if (target > lshown) {
-          // سرعة قصوى تضمن إن الأنيميشن ياخد ~2 ثانية على الأقل
-          const step = Math.min((target - lshown) * 4 * dt + 0.0006, dt * 0.55);
+          // سرعة قصوى تضمن إن الأنيميشن ياخد ~1.25 ثانية على الأقل
+          const step = Math.min((target - lshown) * 4 * dt + 0.0006, dt * 0.8);
           lshown = Math.min(target, lshown + step);
         }
         writeLoader(lshown);
@@ -633,26 +633,26 @@ export default function HeroSection() {
       revealTl = gsap
         .timeline({ defaults: { ease: 'power3.out' } })
         // الجسيمات تسرّع + الباور بانك "يتشحن" بالكامل
-        .to(finishing, { v: 1, duration: 0.7, ease: 'power2.in' }, 0)
-        .to(loaderRingRef.current, { scale: 1.12, duration: 0.5, ease: 'power2.in' }, 0)
+        .to(finishing, { v: 1, duration: 0.55, ease: 'power2.in' }, 0)
+        .to(loaderRingRef.current, { scale: 1.12, duration: 0.4, ease: 'power2.in' }, 0)
         // وميض
-        .fromTo(flashRef.current, { opacity: 0 }, { opacity: 1, duration: 0.14, ease: 'power2.out' }, 0.35)
-        .to(flashRef.current, { opacity: 0, duration: 0.7, ease: 'power2.out' }, 0.5)
+        .fromTo(flashRef.current, { opacity: 0 }, { opacity: 1, duration: 0.12, ease: 'power2.out' }, 0.25)
+        .to(flashRef.current, { opacity: 0, duration: 0.45, ease: 'power2.out' }, 0.4)
         // الباور بانك يتكبّر ويختفي
-        .to(core, { scale: 3, opacity: 0, duration: 0.8, ease: 'power3.in' }, 0.35)
-        .to(lCanvas, { opacity: 0, duration: 0.5 }, 0.45)
+        .to(core, { scale: 3, opacity: 0, duration: 0.6, ease: 'power3.in' }, 0.25)
+        .to(lCanvas, { opacity: 0, duration: 0.35 }, 0.35)
         // خط الضوء الأفقي ثم فتح الشاشة نصفين
         .fromTo(
           seamRef.current,
           { scaleX: 0, opacity: 1 },
-          { scaleX: 1, duration: 0.55, ease: 'power3.inOut' },
-          0.8
+          { scaleX: 1, duration: 0.4, ease: 'power3.inOut' },
+          0.65
         )
-        .to(panelTopRef.current, { yPercent: -100, duration: 1.2, ease: 'power4.inOut' }, 1.2)
-        .to(panelBottomRef.current, { yPercent: 100, duration: 1.2, ease: 'power4.inOut' }, 1.2)
-        .to(seamRef.current, { opacity: 0, duration: 0.5 }, 1.5)
-        .set(loaderRef.current, { display: 'none' }, 2.45)
-        .call(() => gsap.ticker.remove(loaderTick), [], 2.45)
+        .to(panelTopRef.current, { yPercent: -100, duration: 0.9, ease: 'power4.inOut' }, 0.95)
+        .to(panelBottomRef.current, { yPercent: 100, duration: 0.9, ease: 'power4.inOut' }, 0.95)
+        .to(seamRef.current, { opacity: 0, duration: 0.35 }, 1.2)
+        .set(loaderRef.current, { display: 'none' }, 1.9)
+        .call(() => gsap.ticker.remove(loaderTick), [], 1.9)
         // المشهد
         .to(stage, { scale: 1, duration: 2.2, ease: 'power2.out' }, 1.1)
         .set(stage, { clearProps: 'transform' }, 3.4)

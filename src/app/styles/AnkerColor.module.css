@@ -1,0 +1,262 @@
+.container {
+  position: relative;
+  min-height: 600px;
+  overflow: hidden;
+  width: 95%;
+  isolation: isolate;
+  border-radius: 20px;
+  margin: auto;
+  margin-top: 100px;
+  background: #0b1317;
+  color: #fff;
+  font-family: var(--font-sans), system-ui, sans-serif;
+}
+
+.container::before {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 50% 48%, rgba(56, 207, 232, 0.08), transparent 38%),
+    linear-gradient(125deg, rgba(255, 255, 255, 0.025), transparent 50%);
+  content: '';
+  pointer-events: none;
+}
+
+.content {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 1.15fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(24px, 3vw, 40px);
+  padding: 80px 40px;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+}
+
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 18px;
+  color: #38cfe8;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.eyebrow::before {
+  width: 28px;
+  height: 1px;
+  background: currentColor;
+  content: '';
+}
+
+.mainTitle {
+  margin: 0 0 30px;
+  color: #fff;
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-size: clamp(30px, min(3.8vw, 7vh), 48px);
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  line-height: 1.12;
+  text-wrap: balance;
+}
+
+.lensOptions {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 40px 0;
+}
+
+.lensOptions li {
+  font-size: clamp(16px, 1.2vw, 19px);
+  padding: 15px 0;
+  cursor: pointer;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+  transition: color 0.3s ease, border-color 0.3s ease, transform 0.3s ease;
+  color: rgba(238, 243, 246, 0.7);
+  font-weight: 500;
+}
+
+.lensOptions li:hover {
+  color: #fff;
+}
+
+.lensOptions li.active {
+  color: #fff;
+  border-bottom: 2px solid #38cfe8;
+  transform: translateX(5px);
+}
+
+.discoverButton {
+  display: inline-flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 0 22px;
+  border: 1px solid #38cfe8;
+  border-radius: 999px;
+  background: #38cfe8;
+  box-shadow: 0 8px 26px rgba(56, 207, 232, 0.18);
+  color: #04141a;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.25s ease, border-color 0.25s ease, background 0.25s ease;
+  align-self: flex-start;
+}
+
+.discoverButton:hover,
+.shopButton:hover {
+  transform: translateY(-2px);
+  border-color: #fff;
+  background: #fff;
+}
+
+.productPanel {
+  position: relative;
+  min-width: 0;
+  height: 440px;
+}
+
+.productPanel::before {
+  position: absolute;
+  z-index: 0;
+  top: 10%;
+  left: 10%;
+  width: 80%;
+  aspect-ratio: 1;
+  border: 1px solid rgba(56, 207, 232, 0.28);
+  border-radius: 50%;
+  box-shadow: inset 0 0 28px rgba(56, 207, 232, 0.05), 0 0 32px rgba(56, 207, 232, 0.05);
+  content: '';
+  pointer-events: none;
+}
+
+.imageGlow {
+  position: absolute;
+  z-index: 1;
+  inset: 12% 4%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(56, 207, 232, 0.18), rgba(255, 255, 255, 0.06) 38%, transparent 72%);
+}
+
+.imageFrame {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+}
+
+.productImage {
+  object-fit: contain;
+}
+
+.contentTitle {
+  margin: 0 0 20px;
+  color: #fff;
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-size: clamp(26px, min(3vw, 5vh), 40px);
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  line-height: 1.12;
+  text-wrap: balance;
+}
+
+.contentDescription {
+  margin: 0 0 30px;
+  color: rgba(238, 243, 246, 0.74);
+  font-size: clamp(15px, 1.15vw, 17px);
+  line-height: 1.75;
+}
+
+.shopButton {
+  display: inline-flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 0 22px;
+  border: 1px solid #38cfe8;
+  border-radius: 999px;
+  background: #38cfe8;
+  box-shadow: 0 8px 26px rgba(56, 207, 232, 0.18);
+  color: #04141a;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.25s ease, border-color 0.25s ease, background 0.25s ease;
+  align-self: flex-start;
+}
+
+.buttonArrow {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.3s ease;
+}
+
+.discoverButton:hover .buttonArrow,
+.shopButton:hover .buttonArrow {
+  transform: translateX(4px);
+}
+
+.discoverButton:focus-visible,
+.shopButton:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 4px;
+}
+
+@media (max-width: 1024px) {
+  .content {
+    grid-template-columns: 1fr;
+    gap: 30px;
+  }
+
+  .productPanel {
+    grid-row: 2;
+    height: min(440px, 70vw);
+  }
+
+  .contentTitle {
+    font-size: clamp(28px, 5vw, 40px);
+  }
+}
+
+@media (max-width: 768px) {
+  .content {
+    padding: 48px 24px;
+  }
+
+  .productPanel {
+    height: min(340px, 75vw);
+  }
+
+  .mainTitle {
+    font-size: clamp(30px, 8vw, 42px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lensOptions li,
+  .discoverButton,
+  .shopButton,
+  .buttonArrow {
+    transition: none;
+  }
+}
