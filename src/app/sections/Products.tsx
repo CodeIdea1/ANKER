@@ -11,9 +11,9 @@ import styles from '../styles/Products.module.css';
 gsap.registerPlugin(ScrollTrigger);
 
 const products = [
-  { id: 1, name: 'Prime 165W', brand: 'Anker', model: 'A1340 — 24,000mAh', price: '$149.99', oldPrice: '$179.99', discount: '-17%', image1: '/prod1_1.avif', image2: '/prod1_2.avif' },
-  { id: 2, name: 'Prime 100W', brand: 'Anker', model: 'A1336 — 20,000mAh', price: '$109.99', oldPrice: '$129.99', discount: '-15%', image1: '/prod2_1.avif', image2: '/prod2_2.avif' },
-  { id: 3, name: '737 Power Bank', brand: 'Anker', model: 'A1289 — 26,800mAh', price: '$99.99', oldPrice: '$119.99', discount: '-17%', image1: '/prod3_1.avif', image2: '/prod3_2.avif' },
+  { id: 1, name: 'Prime 165W', brand: 'Anker', model: 'A1340 — 24,000mAh', price: '$149.99', oldPrice: '$179.99', discount: '-17%', image1: '/anker-prime-165w-power-bank-wide.png', image2: '/prod1_2.avif' },
+  { id: 2, name: 'Prime 100W', brand: 'Anker', model: 'A1336 — 20,000mAh', price: '$109.99', oldPrice: '$129.99', discount: '-15%', image1: '/anker-prime-165w-power-bank-square.png', image2: '/prod2_2.avif' },
+  { id: 3, name: '737 Power Bank', brand: 'Anker', model: 'A1289 — 26,800mAh', price: '$99.99', oldPrice: '$119.99', discount: '-17%', image1: '/anker-prime-165w-power-bank-wide.png', image2: '/prod3_2.avif' },
   { id: 4, name: '733 Power Bank', brand: 'Anker', model: 'A1651 — 10,000mAh', price: '$45.99', oldPrice: '$55.99', discount: '-18%', image1: '/prod4_1.avif', image2: '/prod4_2.avif' },
   { id: 5, name: '523 Power Bank', brand: 'Anker', model: 'A1229 — 10,000mAh', price: '$29.99', oldPrice: '$35.99', discount: '-17%', image1: '/prod5_1.avif', image2: '/prod5_2.avif' },
   { id: 6, name: '511 Power Bank', brand: 'Anker', model: 'A1633 — 5,000mAh', price: '$19.99', oldPrice: '$24.99', discount: '-20%', image1: '/prod6_1.avif', image2: '/prod6_2.avif' },

@@ -1,34 +1,200 @@
 .container {
+  position: relative;
+  isolation: isolate;
   display: grid;
-  grid-template-columns: 1fr 1.6fr;
-  padding: 80px 0px;
-  margin: 0 auto;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
   align-items: center;
-  width: 95%;
-  border-radius: 20px;
-  margin: auto;
-  margin-top: 60px;
-  gap: 20px;
+  gap: clamp(44px, 6.5vw, 112px);
+  width: 100%;
+  min-height: min(780px, 100svh);
+  margin: 0;
+  padding: clamp(120px, 13vw, 200px) max(28px, calc((100vw - 1360px) / 2)) clamp(64px, 8vw, 112px);
+  overflow: hidden;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  /* اللون الأساسي = نفس لون نهاية الهيرو بالظبط، موحّد على العرض كله */
+  background-color: #0b1317;
+  color: #fff;
+  font-family: var(--font-sans), system-ui, sans-serif;
+
+  /* طول منطقة الدمج مع الهيرو */
+  --blend: clamp(280px, 46vh, 520px);
+  /* تراكب بسيط 1px مع الهيرو عشان ما يظهرش أي خط من تقريب البكسل */
+  margin-top: -1px;
 }
 
+/* الخلفية الزخرفية (تدرّج مائل + وهج سيان + لمعة) بتظهر تدريجيًا من فوق لتحت.
+   فوق خالص: لون ثابت #0b1317 من اليمين لليسار، فمفيش اختلاف درجة بين الهيرو والسيكشن. */
+.container::before {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  background:
+    linear-gradient(125deg, rgba(255, 255, 255, 0.025), transparent 48%),
+    radial-gradient(ellipse at 8% 50%, rgba(56, 207, 232, 0.1), transparent 38%),
+    linear-gradient(115deg, #0b1317 0%, #090c0f 60%, #0c1216 100%);
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 0,
+    rgba(0, 0, 0, 0.028) calc(var(--blend) * 0.1),
+    rgba(0, 0, 0, 0.104) calc(var(--blend) * 0.2),
+    rgba(0, 0, 0, 0.216) calc(var(--blend) * 0.3),
+    rgba(0, 0, 0, 0.352) calc(var(--blend) * 0.4),
+    rgba(0, 0, 0, 0.5) calc(var(--blend) * 0.5),
+    rgba(0, 0, 0, 0.648) calc(var(--blend) * 0.6),
+    rgba(0, 0, 0, 0.784) calc(var(--blend) * 0.7),
+    rgba(0, 0, 0, 0.896) calc(var(--blend) * 0.8),
+    rgba(0, 0, 0, 0.972) calc(var(--blend) * 0.9),
+    #000 var(--blend)
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 0,
+    rgba(0, 0, 0, 0.028) calc(var(--blend) * 0.1),
+    rgba(0, 0, 0, 0.104) calc(var(--blend) * 0.2),
+    rgba(0, 0, 0, 0.216) calc(var(--blend) * 0.3),
+    rgba(0, 0, 0, 0.352) calc(var(--blend) * 0.4),
+    rgba(0, 0, 0, 0.5) calc(var(--blend) * 0.5),
+    rgba(0, 0, 0, 0.648) calc(var(--blend) * 0.6),
+    rgba(0, 0, 0, 0.784) calc(var(--blend) * 0.7),
+    rgba(0, 0, 0, 0.896) calc(var(--blend) * 0.8),
+    rgba(0, 0, 0, 0.972) calc(var(--blend) * 0.9),
+    #000 var(--blend)
+  );
+  content: '';
+  pointer-events: none;
+}
 
 .imageColumn {
-  width: 90%;
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 560px;
+  justify-self: center;
+}
+
+.imageColumn::before {
+  position: absolute;
+  top: 10%;
+  right: -5%;
+  width: 108px;
+  aspect-ratio: 1;
+  border: 1px solid rgba(56, 207, 232, 0.25);
+  border-radius: 50%;
+  content: '';
+  pointer-events: none;
+}
+
+.imageFrame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: clamp(18px, 2vw, 28px);
+  background: #10171b;
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.34), 0 0 48px rgba(56, 207, 232, 0.08);
+}
+
+.imageFrame::after {
+  position: absolute;
+  z-index: 5;
+  inset: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: calc(clamp(18px, 2vw, 28px) - 8px);
+  content: '';
+  pointer-events: none;
+}
+
+.imageVisual {
+  position: absolute;
+  z-index: 1;
+  top: -5%;
+  left: 0;
+  width: 100%;
+  height: 110%;
+  will-change: transform;
 }
 
 .mainImage {
-  width: 100%;
-  height: auto;
-  border-radius: 10px;
-  object-fit: cover;
-  will-change: transform;
+  position: absolute;
+  z-index: 0;
+  inset: 0;
   display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 54%;
+}
+
+.productOverlay {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  left: 50%;
+  display: block;
+  width: 70%;
+  height: 70%;
+  object-fit: contain;
+  transform: translate(-50%, -50%);
+  filter: drop-shadow(0 18px 22px rgba(0, 0, 0, 0.24));
+  pointer-events: none;
+}
+
+.imageShade {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(5, 10, 13, 0.08) 0%,
+    transparent 34%,
+    rgba(5, 10, 13, 0.28) 100%
+  );
+  pointer-events: none;
+}
+
+.imageBadge {
+  position: absolute;
+  z-index: 4;
+  top: 28px;
+  left: 28px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 13px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  background: rgba(5, 10, 13, 0.68);
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+
+.imageBadge b {
+  padding-left: 9px;
+  border-left: 1px solid rgba(255, 255, 255, 0.24);
+  color: #fff;
+  font-size: inherit;
+}
+
+.badgeDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #38cfe8;
+  box-shadow: 0 0 12px rgba(56, 207, 232, 0.8);
 }
 
 .contentColumn {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 0;
+  max-width: 600px;
   will-change: transform, opacity;
 }
 
@@ -44,109 +210,201 @@
   will-change: transform;
 }
 
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 22px;
+  color: #38cfe8;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.eyebrow::before {
+  width: 28px;
+  height: 1px;
+  background: currentColor;
+  content: '';
+}
+
 .title {
-  font-size: 1.7rem;
-  font-weight: bold;
-  color: #151515;
-  line-height: 1.2;
+  max-width: 12ch;
+  margin: 0 0 20px;
+  color: #fff;
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-size: clamp(38px, 5vw, 68px);
+  font-weight: 400;
+  letter-spacing: -0.045em;
+  line-height: 1.04;
+  text-wrap: balance;
 }
 
 .description {
-  font-size: 1.1rem;
-  color: #333;
-  line-height: 1.6;
+  max-width: 48ch;
+  margin: 0 0 28px;
+  color: rgba(238, 243, 246, 0.74);
+  font-size: clamp(15px, 1.15vw, 17px);
+  line-height: 1.75;
 }
 
-.logosImage {
-  width: 100%;
-  max-width: 850px;
-  height: auto;
-  margin: 10px 0;
+.items {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.items li {
+  display: flex;
+  min-height: 58px;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.025);
+  color: rgba(238, 243, 246, 0.88);
+  font-size: 13px;
+  line-height: 1.4;
+  transition: border-color 0.25s ease, background 0.25s ease;
+}
+
+.items li:hover {
+  border-color: rgba(56, 207, 232, 0.42);
+  background: rgba(56, 207, 232, 0.06);
+}
+
+.itemIndex {
+  flex: 0 0 auto;
+  color: #38cfe8;
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
 }
 
 .buttons {
   display: flex;
-  gap: 15px;
-  margin-top: 10px;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 28px;
 }
 
-@media (max-width: 768px) {
-  .buttons {
-    flex-direction: column;
-    gap: 12px;
-  }
-}
-
-@media (max-width: 480px) {
-  .buttons {
-    gap: 10px;
-  }
+.primaryButton,
+.secondaryButton {
+  display: inline-flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 0 22px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.25s ease, background 0.25s ease, border-color 0.25s ease;
 }
 
 .primaryButton {
-  background-color: #000;
-  color: #fff;
-  padding: 15px 30px;
-  border: none;
-  font-size: 1rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-@media (max-width: 768px) {
-  .primaryButton {
-    padding: 12px 24px;
-    font-size: 0.95rem;
-  }
-}
-
-@media (max-width: 480px) {
-  .primaryButton {
-    padding: 10px 20px;
-    font-size: 0.9rem;
-  }
+  border: 1px solid #38cfe8;
+  background: #38cfe8;
+  box-shadow: 0 8px 26px rgba(56, 207, 232, 0.18);
+  color: #04141a;
 }
 
 .primaryButton:hover {
-  background-color: #333;
   transform: translateY(-2px);
+  border-color: #fff;
+  background: #fff;
 }
 
 .secondaryButton {
-  background-color: transparent;
-  color: #000;
-  padding: 15px 30px;
-  border: 2px solid #000;
-  font-size: 1rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-@media (max-width: 768px) {
-  .secondaryButton {
-    padding: 12px 24px;
-    font-size: 0.95rem;
-  }
-}
-
-@media (max-width: 480px) {
-  .secondaryButton {
-    padding: 10px 20px;
-    font-size: 0.9rem;
-  }
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(255, 255, 255, 0.025);
+  color: #fff;
 }
 
 .secondaryButton:hover {
-  background-color: #000;
-  color: #fff;
   transform: translateY(-2px);
+  border-color: rgba(56, 207, 232, 0.68);
+  background: rgba(56, 207, 232, 0.08);
 }
 
-@media (max-width: 1024px) {
+.buttonArrow {
+  font-size: 17px;
+  font-weight: 400;
+  line-height: 1;
+}
+
+@media (max-width: 900px) {
   .container {
-    grid-template-columns: 1fr;
-    gap: 40px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 48px;
+    min-height: 0;
+    padding-block: 72px;
+    padding-inline: clamp(24px, 8vw, 72px);
+  }
+
+  .imageColumn {
+    width: min(100%, 520px);
+  }
+
+  .contentColumn {
+    width: min(100%, 680px);
+    justify-self: center;
+  }
+
+  .title {
+    max-width: 16ch;
+  }
+}
+
+@media (max-width: 560px) {
+  .container {
+    gap: 36px;
+    padding: 52px 20px 60px;
+  }
+
+  .imageBadge {
+    top: 16px;
+    left: 16px;
+    gap: 7px;
+    padding: 8px 10px;
+    font-size: 9px;
+  }
+
+  .title {
+    font-size: clamp(36px, 10vw, 48px);
+  }
+
+  .description {
+    margin-bottom: 22px;
+    font-size: 15px;
+  }
+
+  .items {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .items li {
+    min-height: 52px;
+  }
+
+  .buttons {
+    flex-direction: column;
+    align-items: stretch;
+    margin-top: 22px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .items li,
+  .primaryButton,
+  .secondaryButton {
+    transition: none;
   }
 }

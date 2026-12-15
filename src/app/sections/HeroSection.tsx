@@ -216,6 +216,9 @@ export default function HeroSection() {
   const seamRef = useRef<HTMLDivElement>(null);
   const flashRef = useRef<HTMLDivElement>(null);
 
+  // تدريج دمج آخر الهيرو مع السيكشن اللي بعده
+  const fadeRef = useRef<HTMLDivElement>(null);
+
   const batteryRef = useRef<HTMLElement>(null);
   const pctRef = useRef<HTMLSpanElement>(null);
   const chargeNameRef = useRef<HTMLSpanElement>(null);
@@ -262,6 +265,8 @@ export default function HeroSection() {
     let lastIntroF = -1;
     let lastIntroSum = -1;
     let lastHint = -1;
+    const fadeEl = fadeRef.current;
+    let lastFade = -1;
 
     const fitCanvas = () => {
       const cw = section.clientWidth;
@@ -1004,7 +1009,9 @@ export default function HeroSection() {
 
       if (dirty) {
         const veil = veils[i];
-        if (veil) veil.style.opacity = (easeOut(tin) * (1 - easeInOut(tout))).toFixed(3);
+        // بنكتب قيمة المرحلة في --v، والـ CSS بيضربها في (1 - --end)
+        // فالستارة تختفي تمامًا مع نهاية الهيرو وتتطابق مع لون السيكشن اللي بعده
+        if (veil) veil.style.setProperty('--v', (easeOut(tin) * (1 - easeInOut(tout))).toFixed(3));
         writeLeader(i);
         writeChapterLines(i);
       }
@@ -1345,6 +1352,18 @@ export default function HeroSection() {
           hintRef.current.style.opacity = o.toFixed(3);
         }
       }
+
+      // دمج آخر السيكشن مع السيكشن اللي بعده: التدريج يظهر تدريجيًا مع آخر 22% من السكرول.
+      // نفس القيمة بتتكتب في --end على السيكشن، والـ CSS بيستخدمها عشان يخفي الستارات
+      // الداكنة (veil + ظل البطارية) فمفيش حاجة أغمق من #0b1317 تفضل ظاهرة في الآخر.
+      if (fadeEl) {
+        const f = easeInOut(clamp01((p - 0.78) / 0.22));
+        if (Math.abs(f - lastFade) > 0.002) {
+          lastFade = f;
+          fadeEl.style.opacity = f.toFixed(3);
+          section.style.setProperty('--end', f.toFixed(3));
+        }
+      }
     };
 
     /* ---------- السكرول ---------- */
@@ -1387,6 +1406,7 @@ export default function HeroSection() {
       section.removeEventListener('pointermove', onMove);
       section.removeEventListener('pointerleave', onLeave);
       delete section.dataset.fx;
+      section.style.removeProperty('--end');
       gsap.ticker.remove(tick);
       gsap.ticker.remove(loaderTick);
       gsap.ticker.remove(lenisRaf);
@@ -1420,6 +1440,9 @@ export default function HeroSection() {
         />
         <canvas ref={fxRef} className={styles.fx} aria-hidden="true" />
       </div>
+
+      {/* تدريج دمج آخر الهيرو مع السيكشن التالي (تحت النصوص والبطارية) */}
+      <div ref={fadeRef} className={styles.bottomFade} aria-hidden="true" style={{ opacity: 0 }} />
 
       <div ref={cursorRef} className={styles.cursor} aria-hidden="true">
         <svg viewBox="0 0 18 18">
