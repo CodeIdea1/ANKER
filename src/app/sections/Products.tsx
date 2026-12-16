@@ -39,6 +39,13 @@ const productImages: ProductImage[] = [
   { src: '/products-images/ab46ba48-c720-4588-b492-9d7b5be68304%20(1).png', alt: 'Anker power bank shown from another angle' },
 ];
 
+const productImageSets = [
+  productImages.slice(0, 2),
+  [productImages[3], productImages[2]],
+  productImages.slice(4, 6),
+  [productImages[1], productImages[0]],
+];
+
 const products: Product[] = [
   {
     id: 1,
@@ -48,15 +55,15 @@ const products: Product[] = [
     price: '$149.99',
     oldPrice: '$179.99',
     discount: '-17%',
-    images: productImages,
+    images: productImageSets[0],
   },
-  { id: 2, name: 'Prime 100W', brand: 'Anker', model: 'A1336 — 20,000mAh', price: '$109.99', oldPrice: '$129.99', discount: '-15%', images: productImages.slice(0, 2) },
-  { id: 3, name: '737 Power Bank', brand: 'Anker', model: 'A1289 — 26,800mAh', price: '$99.99', oldPrice: '$119.99', discount: '-17%', images: productImages.slice(2, 4) },
-  { id: 4, name: '733 Power Bank', brand: 'Anker', model: 'A1651 — 10,000mAh', price: '$45.99', oldPrice: '$55.99', discount: '-18%', images: productImages.slice(4, 6) },
-  { id: 5, name: '523 Power Bank', brand: 'Anker', model: 'A1229 — 10,000mAh', price: '$29.99', oldPrice: '$35.99', discount: '-17%', images: productImages.slice(0, 2) },
-  { id: 6, name: '511 Power Bank', brand: 'Anker', model: 'A1633 — 5,000mAh', price: '$19.99', oldPrice: '$24.99', discount: '-20%', images: productImages.slice(2, 4) },
-  { id: 7, name: '321 Power Bank', brand: 'Anker', model: 'A1112 — 5,200mAh', price: '$14.99', oldPrice: '$17.99', discount: '-17%', images: productImages.slice(4, 6) },
-  { id: 8, name: 'MagGo 10K', brand: 'Anker', model: 'A1641 — MagSafe 10,000mAh', price: '$55.99', oldPrice: '$65.99', discount: '-15%', images: productImages.slice(0, 2) },
+  { id: 2, name: 'Prime 100W', brand: 'Anker', model: 'A1336 — 20,000mAh', price: '$109.99', oldPrice: '$129.99', discount: '-15%', images: productImageSets[1] },
+  { id: 3, name: '737 Power Bank', brand: 'Anker', model: 'A1289 — 26,800mAh', price: '$99.99', oldPrice: '$119.99', discount: '-17%', images: productImageSets[2] },
+  { id: 4, name: '733 Power Bank', brand: 'Anker', model: 'A1651 — 10,000mAh', price: '$45.99', oldPrice: '$55.99', discount: '-18%', images: productImageSets[3] },
+  { id: 5, name: '523 Power Bank', brand: 'Anker', model: 'A1229 — 10,000mAh', price: '$29.99', oldPrice: '$35.99', discount: '-17%', images: productImageSets[1] },
+  { id: 6, name: '511 Power Bank', brand: 'Anker', model: 'A1633 — 5,000mAh', price: '$19.99', oldPrice: '$24.99', discount: '-20%', images: productImageSets[2] },
+  { id: 7, name: '321 Power Bank', brand: 'Anker', model: 'A1112 — 5,200mAh', price: '$14.99', oldPrice: '$17.99', discount: '-17%', images: productImageSets[0] },
+  { id: 8, name: 'MagGo 10K', brand: 'Anker', model: 'A1641 — MagSafe 10,000mAh', price: '$55.99', oldPrice: '$65.99', discount: '-15%', images: productImageSets[1] },
 ];
 
 function ProductCard({ product }: { product: Product }) {

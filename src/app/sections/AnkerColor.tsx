@@ -18,32 +18,32 @@ const fontSans = Instrument_Sans({
   display: 'swap',
 });
 
-const lensData = {
-  transitions: {
+const featureData = {
+  fastCharging: {
     image: '/anker-colors/6e0faa3a-808a-4871-9557-90a5855533ba.png',
     imageAlt: 'Anker Prime 165W power bank in Rose Pink',
-    title: 'Transitions®',
-    description: 'They quickly darken in sunlight and fade back to clear indoors: protecting you from UV rays and filtering blue-violet light. Available in prescription and non-prescription glasses.',
-    buttonText: 'Shop Transitions® lenses'
+    title: '165W fast charging',
+    description: 'Charge a laptop and two more devices at once with high-speed USB-C power delivery and intelligent PowerIQ distribution.',
+    buttonText: 'Shop fast-charging power banks'
   },
-  blueViolet: {
+  capacity: {
     image: '/anker-colors/271d9156-c1e8-4d08-a6c4-d64f9ce63023.png',
     imageAlt: 'Anker Prime 165W power bank in Arctic Silver',
-    title: 'Blue-violet light lenses',
-    description: 'Designed to reduce exposure to blue-violet light from natural and artificial sources. Available in prescription and non-prescription glasses.',
-    buttonText: 'Shop Blue-violet light lenses'
+    title: '24,000mAh capacity',
+    description: 'Carry dependable backup power for phones, tablets, laptops, and accessories throughout flights, workdays, and weekends.',
+    buttonText: 'Shop high-capacity power banks'
   },
-  prescriptionSun: {
+  travelReady: {
     image: '/anker-colors/df9c31b0-8a4c-44fb-bff0-49391df91c74.png',
     imageAlt: 'Anker Prime 165W power bank in Midnight Black',
-    title: 'Prescription sun',
-    description: 'Protect your eyes from the sun, without compromising on your vision needs. Choose prescription sun lenses on any frame.',
-    buttonText: 'Shop Prescription sun lenses'
+    title: 'Built for travel',
+    description: 'A compact aluminum shell, reinforced corners, and an included travel pouch make the Anker 165W ready for every commute.',
+    buttonText: 'Shop travel power banks'
   }
 };
 
-export default function LensTypes() {
-  const [selected, setSelected] = useState<'transitions' | 'blueViolet' | 'prescriptionSun'>('prescriptionSun');
+export default function FeatureTypes() {
+  const [selected, setSelected] = useState<'fastCharging' | 'capacity' | 'travelReady'>('travelReady');
   const imageRef = useRef<HTMLDivElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const descRef = useRef<HTMLParagraphElement>(null);
@@ -66,29 +66,29 @@ export default function LensTypes() {
       <div className={styles.content}>
         <div className={styles.column}>
           <p className={styles.eyebrow}>Anker Prime · 165W</p>
-          <h2 className={styles.mainTitle}>Our lenses</h2>
+          <h2 className={styles.mainTitle}>Power bank features</h2>
           <ul className={styles.lensOptions}>
             <li 
-              className={selected === 'transitions' ? styles.active : ''}
-              onClick={() => setSelected('transitions')}
+              className={selected === 'fastCharging' ? styles.active : ''}
+              onClick={() => setSelected('fastCharging')}
             >
-              Transitions®
+              Fast charging
             </li>
             <li 
-              className={selected === 'blueViolet' ? styles.active : ''}
-              onClick={() => setSelected('blueViolet')}
+              className={selected === 'capacity' ? styles.active : ''}
+              onClick={() => setSelected('capacity')}
             >
-              Blue-violet light
+              High capacity
             </li>
             <li 
-              className={selected === 'prescriptionSun' ? styles.active : ''}
-              onClick={() => setSelected('prescriptionSun')}
+              className={selected === 'travelReady' ? styles.active : ''}
+              onClick={() => setSelected('travelReady')}
             >
-              Prescription sun
+              Travel ready
             </li>
           </ul>
           <button className={styles.discoverButton}>
-            <span>Discover all lenses</span>
+            <span>Discover all power banks</span>
             <svg className={styles.buttonArrow} viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <path d="M4 12h16M14 6l6 6-6 6" />
             </svg>
@@ -99,10 +99,10 @@ export default function LensTypes() {
           <div className={styles.imageGlow} aria-hidden="true" />
           <div ref={imageRef} className={styles.imageFrame}>
             <Image
-              key={lensData[selected].image}
+              key={featureData[selected].image}
               className={styles.productImage}
-              src={lensData[selected].image}
-              alt={lensData[selected].imageAlt}
+              src={featureData[selected].image}
+              alt={featureData[selected].imageAlt}
               fill
               sizes="(max-width: 1024px) 80vw, 35vw"
               priority
@@ -111,10 +111,10 @@ export default function LensTypes() {
         </div>
 
         <div className={styles.column}>
-          <h3 ref={titleRef} className={styles.contentTitle}>{lensData[selected].title}</h3>
-          <p ref={descRef} className={styles.contentDescription}>{lensData[selected].description}</p>
+          <h3 ref={titleRef} className={styles.contentTitle}>{featureData[selected].title}</h3>
+          <p ref={descRef} className={styles.contentDescription}>{featureData[selected].description}</p>
           <button ref={buttonRef} className={styles.shopButton}>
-            <span>{lensData[selected].buttonText}</span>
+            <span>{featureData[selected].buttonText}</span>
             <svg className={styles.buttonArrow} viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <path d="M4 12h16M14 6l6 6-6 6" />
             </svg>

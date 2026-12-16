@@ -66,7 +66,6 @@
 
 .imageColumn {
   position: relative;
-  z-index: 1;
   width: 100%;
   max-width: 560px;
   justify-self: center;
@@ -137,11 +136,11 @@
 /* ───────────── المنتج + طبقات أنيميشن الهفر ───────────── */
 .productStage {
   position: absolute;
-  z-index: 2;
+  z-index: 7;
   top: 50%;
   left: 50%;
   width: 58%;
-  height: 58%;
+  height: 64%;
   transform: translate(-50%, -50%);
   pointer-events: none;
 
@@ -153,6 +152,23 @@
   /* نقطة تلامس المنتج مع الصخرة (نسبة من الـ stage) */
   --contact-x: 25%;
   --contact-y: 90%;
+
+  /* ★ نقطة بورت الشاحن اللي الكابل بيخرج منها (نسبة من صورة المنتج).
+     لو الفيشة مش على البورت بالظبط، غيّر القيمتين دول. */
+  --port-x: 70%;
+  --port-y: 30%; /* أقل = أعلى. كان 44% */
+}
+
+/* نقطة توصيل الكابل — شفافة. لو عايز تشوفها وانت بتظبطها، فعّل اللون الأحمر */
+.portAnchor {
+  position: absolute;
+  top: var(--port-y);
+  left: var(--port-x);
+  width: 2px;
+  height: 2px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  /* background: red; */
 }
 
 .productGlow {
@@ -351,6 +367,162 @@
   box-shadow: 0 0 12px rgba(56, 207, 232, 0.8);
 }
 
+/* ───────────── شريحة الحالة: بتتغيّر لما الكابل يتوصّل ───────────── */
+.statusChip {
+  position: absolute;
+  z-index: 4;
+  bottom: 28px;
+  left: 28px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 15px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  background: rgba(5, 10, 13, 0.68);
+  color: rgba(255, 255, 255, 0.84);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  transition: border-color 0.5s ease;
+}
+
+.container[data-live='true'] .statusChip {
+  border-color: rgba(56, 207, 232, 0.5);
+}
+
+.chipDot {
+  flex: 0 0 auto;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.32);
+  transition: background 0.4s ease, box-shadow 0.4s ease;
+}
+
+.container[data-live='true'] .chipDot,
+.container[data-live='true'] .badgeDot {
+  background: #38cfe8;
+  box-shadow: 0 0 12px rgba(56, 207, 232, 0.9);
+  animation: dotPulse 1.9s ease-in-out infinite;
+}
+
+.chipMask {
+  display: block;
+  overflow: hidden;
+  line-height: 1.4;
+}
+
+.chipText {
+  display: block;
+  white-space: nowrap;
+}
+
+@keyframes dotPulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+/* ───────────── الكابل (طبقة SVG فوق السيكشن كله) ───────────── */
+.cableLayer {
+  position: absolute;
+  z-index: 6;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.cableGroup {
+  opacity: 0;
+}
+
+.cableHalo,
+.cableShadow,
+.cableBody,
+.cableHi,
+.cableEnergy {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* وهج سيان تحت الكابل، بيظهر لما يتوصّل */
+.cableHalo {
+  stroke: #38cfe8;
+  stroke-width: 12;
+  opacity: 0;
+  filter: blur(8px);
+  transition: opacity 0.7s ease;
+}
+
+.container[data-live='true'] .cableHalo {
+  opacity: 0.5;
+}
+
+.cableShadow {
+  stroke: rgba(0, 0, 0, 0.5);
+  stroke-width: 8;
+  filter: blur(3px);
+  transform: translateY(8px);
+}
+
+.cableBody {
+  stroke: #dfe7ea;
+  stroke-width: 5.5;
+}
+
+.cableHi {
+  stroke: #fff;
+  stroke-opacity: 0.6;
+  stroke-width: 1.4;
+}
+
+/* نبضات طاقة بتمشي جوّه الكابل بعد التوصيل */
+.cableEnergy {
+  stroke: #38cfe8;
+  stroke-width: 2.4;
+  stroke-dasharray: 5 23;
+  opacity: 0;
+  transition: opacity 0.5s ease;
+  animation: cableFlow 1.1s linear infinite;
+}
+
+.container[data-live='true'] .cableEnergy {
+  opacity: 1;
+}
+
+@keyframes cableFlow {
+  to {
+    stroke-dashoffset: -28;
+  }
+}
+
+.plugBody,
+.plugRelief {
+  fill: #10181c;
+}
+
+.plugBody {
+  stroke: rgba(255, 255, 255, 0.2);
+  stroke-width: 1;
+}
+
+.plugLed {
+  fill: #2a363c;
+  transition: fill 0.4s ease, filter 0.4s ease;
+}
+
+.container[data-live='true'] .plugLed {
+  fill: #38cfe8;
+  filter: drop-shadow(0 0 4px rgba(56, 207, 232, 0.95));
+}
+
 .contentColumn {
   position: relative;
   z-index: 1;
@@ -412,9 +584,13 @@
   line-height: 1.75;
 }
 
+/* الترتيب بقى بالأعمدة (01 و02 تحت بعض في العمود الشمال)
+   عشان الكابل يوصل لعنصر 02 من ناحية الصورة من غير ما يعدّي على أي عنصر تاني */
 .items {
   display: grid;
+  grid-auto-flow: column;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, auto);
   gap: 10px;
   margin: 0;
   padding: 0;
@@ -439,6 +615,12 @@
 .items li:hover {
   border-color: rgba(56, 207, 232, 0.42);
   background: rgba(56, 207, 232, 0.06);
+}
+
+/* عنصر الكابل بينوّر لما الفيشة تتوصّل بيه */
+.items li[data-active='true'] {
+  border-color: rgba(56, 207, 232, 0.55);
+  background: rgba(56, 207, 232, 0.08);
 }
 
 .itemIndex {
@@ -541,12 +723,25 @@
     padding: 52px 20px 60px;
   }
 
+  .productStage {
+    top: 53%;
+    width: 54%;
+    height: 62%;
+  }
+
   .imageBadge {
     top: 16px;
     left: 16px;
     gap: 7px;
     padding: 8px 10px;
     font-size: 9px;
+  }
+
+  .statusChip {
+    bottom: 16px;
+    left: 16px;
+    padding: 8px 12px;
+    font-size: 11px;
   }
 
   .title {
@@ -559,7 +754,9 @@
   }
 
   .items {
+    grid-auto-flow: row;
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
   }
 
   .items li {
@@ -577,7 +774,15 @@
   .items li,
   .primaryButton,
   .secondaryButton,
-  .buttonArrow {
+  .buttonArrow,
+  .cableHalo,
+  .cableEnergy {
     transition: none;
+  }
+
+  .cableEnergy,
+  .container[data-live='true'] .chipDot,
+  .container[data-live='true'] .badgeDot {
+    animation: none;
   }
 }

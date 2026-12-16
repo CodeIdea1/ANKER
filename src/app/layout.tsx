@@ -16,8 +16,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "VisionCraft - Premium Eyewear Collection",
-  description: "Discover premium eyewear with style and clarity",
+  title: "Anker Prime - Premium Power Banks",
+  description: "Discover powerful, portable charging with Anker Prime power banks",
   icons: {
     icon: "/icon.ico",
   },

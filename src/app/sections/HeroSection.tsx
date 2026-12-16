@@ -656,7 +656,7 @@ export default function HeroSection() {
         // المشهد
         .to(stage, { scale: 1, duration: 2.2, ease: 'power2.out' }, 1.1)
         .set(stage, { clearProps: 'transform' }, 3.4)
-        // لحظة الإطلاق: عدسة warp قوية من مركز المنتج وبعدين تهدى + موجة صدمة
+        // لحظة الإطلاق: تأثير warp قوي من مركز المنتج وبعدين تهدى + موجة صدمة
         .fromTo(launch, { v: 3.2 }, { v: 0, duration: 2.8, ease: 'power3.out' }, 1.25)
         .call(() => triggerWave(0.5, 0.5, 1.2), [], 1.3)
         .to(introIn, { v: 1, duration: 1.4, ease: 'power4.out' }, 1.8)

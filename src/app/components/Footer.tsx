@@ -1,137 +1,217 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { Instrument_Sans, Unbounded } from 'next/font/google';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { FaFacebookF, FaInstagram, FaTwitter, FaLinkedinIn } from 'react-icons/fa';
 import styles from '../styles/Footer.module.css';
+
+const fontDisplay = Unbounded({
+  subsets: ['latin'],
+  weight: ['300', '400', '500'],
+  variable: '--font-display',
+  display: 'swap',
+});
+const fontSans = Instrument_Sans({
+  subsets: ['latin'],
+  weight: ['400', '500', '600'],
+  variable: '--font-sans',
+  display: 'swap',
+});
 
 gsap.registerPlugin(ScrollTrigger);
 
+type Status = 'idle' | 'loading' | 'success';
+
+const COLUMNS = [
+  {
+    title: 'Shop',
+    links: ['Power Banks', 'Chargers', 'Cables', 'Accessories'],
+  },
+  {
+    title: 'Support',
+    links: ['Tech Support', '18-Month Warranty', 'Returns', 'Free Shipping Over $99'],
+  },
+  {
+    title: 'Follow',
+    links: ['Instagram', 'Facebook', 'Twitter', 'LinkedIn'],
+    external: true,
+  },
+];
+
 export default function Footer() {
   const footerRef = useRef<HTMLElement>(null);
-  const contentRef = useRef<HTMLDivElement>(null);
-  const [formData, setFormData] = useState({ email: '' });
+  const formRef = useRef<HTMLFormElement>(null);
+  const cableRef = useRef<HTMLDivElement>(null);
+  const portRef = useRef<HTMLButtonElement>(null);
+
+  const [email, setEmail] = useState('');
+  const [status, setStatus] = useState<Status>('idle');
 
   useEffect(() => {
     const footer = footerRef.current;
-    const content = contentRef.current;
+    if (!footer) return;
 
-    if (!footer || !content) return;
+    const ctx = gsap.context(() => {
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    const sections = content.querySelectorAll(`.${styles.section}`);
-    const socialIcons = content.querySelectorAll(`.${styles.socialIcon}`);
-    const bottomBar = footer.querySelector(`.${styles.bottomBar}`);
+      // Headline lines slide up out of a mask
+      gsap.from(`.${styles.lineInner}`, {
+        yPercent: 110,
+        duration: 1,
+        stagger: 0.12,
+        ease: 'power4.out',
+        scrollTrigger: { trigger: footer, start: 'top 75%', once: true },
+      });
 
-    gsap.fromTo(
-      sections,
-      { opacity: 0, y: 50 },
-      {
-        opacity: 1,
-        y: 0,
+      gsap.from(`.${styles.fade}`, {
+        opacity: 0,
+        y: 20,
         duration: 0.8,
-        stagger: 0.15,
+        stagger: 0.06,
         ease: 'power3.out',
-        scrollTrigger: {
-          trigger: footer,
-          start: 'top 80%',
-        },
-      }
-    );
+        scrollTrigger: { trigger: footer, start: 'top 60%', once: true },
+      });
 
-    gsap.fromTo(
-      socialIcons,
-      { scale: 0, rotation: -180 },
-      {
-        scale: 1,
-        rotation: 0,
-        duration: 0.6,
-        stagger: 0.1,
-        ease: 'back.out(1.7)',
-        scrollTrigger: {
-          trigger: footer,
-          start: 'top 80%',
-        },
+      // The cable plugs into the port as you scroll
+      if (reduceMotion) {
+        gsap.set(cableRef.current, { width: '100%' });
+        if (portRef.current) portRef.current.dataset.live = 'true';
+        return;
       }
-    );
 
-    gsap.fromTo(
-      bottomBar,
-      { opacity: 0, y: 20 },
-      {
-        opacity: 1,
-        y: 0,
-        duration: 0.8,
-        delay: 0.5,
-        scrollTrigger: {
-          trigger: footer,
-          start: 'top 80%',
-        },
-      }
-    );
+      gsap.fromTo(
+        cableRef.current,
+        { width: '0%' },
+        {
+          width: '100%',
+          ease: 'none',
+          scrollTrigger: {
+            trigger: formRef.current,
+            start: 'top 95%',
+            end: 'top 55%',
+            scrub: 0.5,
+            onUpdate: (self) => {
+              if (portRef.current) {
+                portRef.current.dataset.live = self.progress > 0.99 ? 'true' : 'false';
+              }
+            },
+          },
+        }
+      );
+    }, footerRef);
+
+    return () => ctx.revert();
   }, []);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    console.log('Newsletter submitted:', formData);
-    setFormData({ email: '' });
+    if (status === 'loading') return;
+    setStatus('loading');
+
+    // TODO: replace with your real newsletter API call
+    setTimeout(() => {
+      console.log('Newsletter submitted:', email);
+      setStatus('success');
+      setEmail('');
+    }, 900);
   };
 
+  const label =
+    status === 'loading' ? 'Connecting…' : status === 'success' ? 'Connected' : 'Plug in';
+
   return (
-    <footer ref={footerRef} className={styles.footer}>
-      <div ref={contentRef} className={styles.content}>
-        <div className={styles.section}>
-          <h3 className={styles.logo}>⚡ Anker</h3>
-          <p className={styles.description}>
-            Premium charging technology engineered for performance and reliability.
+    <footer ref={footerRef} className={`${fontDisplay.variable} ${fontSans.variable} ${styles.footer}`}>
+      <div className={styles.inner}>
+        {/* Statement + newsletter */}
+        <div className={styles.top}>
+          <h2 className={styles.headline}>
+            <span className={styles.line}>
+              <span className={styles.lineInner}>Stay</span>
+            </span>
+            <span className={styles.line}>
+              <span className={styles.lineInner}>plugged in.</span>
+            </span>
+          </h2>
+          <p className={`${styles.lead} ${styles.fade}`}>
+            Join our newsletter and grab your welcome reward.
           </p>
-          <div className={styles.socialIcons}>
-            <a href="#" className={styles.socialIcon}><FaFacebookF /></a>
-            <a href="#" className={styles.socialIcon}><FaInstagram /></a>
-            <a href="#" className={styles.socialIcon}><FaTwitter /></a>
-            <a href="#" className={styles.socialIcon}><FaLinkedinIn /></a>
+        </div>
+
+        <form
+          ref={formRef}
+          className={`${styles.form} ${styles.fade}`}
+          onSubmit={handleSubmit}
+        >
+          <div className={styles.field}>
+            {status === 'success' ? (
+              <p className={styles.thanks}>Your reward is on its way.</p>
+            ) : (
+              <input
+                type="email"
+                placeholder="you@email.com"
+                aria-label="Email address"
+                className={styles.input}
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+              />
+            )}
+            <div className={styles.track}>
+              <div ref={cableRef} className={styles.cable}>
+                <span className={styles.plug} />
+              </div>
+            </div>
           </div>
+
+          <button
+            ref={portRef}
+            type="submit"
+            className={styles.port}
+            data-live="false"
+            disabled={status !== 'idle'}
+          >
+            <span className={styles.slot} />
+            <span>{label}</span>
+            <span className={styles.led} />
+          </button>
+        </form>
+
+        {/* Links */}
+        <div className={styles.links}>
+          <div className={`${styles.brand} ${styles.fade}`}>
+            <h3 className={styles.logo}>⚡ Anker</h3>
+            <p>Premium charging technology engineered for performance and reliability.</p>
+          </div>
+
+          {COLUMNS.map((col) => (
+            <div key={col.title} className={`${styles.column} ${styles.fade}`}>
+              <h4>{col.title}</h4>
+              <ul>
+                {col.links.map((link) => (
+                  <li key={link}>
+                    <a href="#">
+                      {link}
+                      {col.external && <span aria-hidden="true"> ↗</span>}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
         </div>
 
-        <div className={styles.section}>
-          <h4 className={styles.sectionTitle}>Quick Links</h4>
-          <ul className={styles.linkList}>
-            <li><a href="#">Home</a></li>
-            <li><a href="#">Power Banks</a></li>
-            <li><a href="#">Chargers</a></li>
-            <li><a href="#">About Anker</a></li>
-          </ul>
+        {/* Bottom */}
+        <div className={styles.bottom}>
+          <p>© 2024 Anker Innovations. All rights reserved</p>
+          <button
+            type="button"
+            className={styles.topBtn}
+            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+          >
+            Back to top ↑
+          </button>
         </div>
-
-        <div className={styles.section}>
-          <h4 className={styles.sectionTitle}>Our Services</h4>
-          <ul className={styles.linkList}>
-            <li><a href="#">Free Shipping Over $99</a></li>
-            <li><a href="#">18-Month Warranty</a></li>
-            <li><a href="#">Tech Support</a></li>
-            <li><a href="#">Returns</a></li>
-          </ul>
-        </div>
-
-        <div className={styles.section}>
-          <h4 className={styles.sectionTitle}>JOIN OUR NEWSLETTER</h4>
-          <p className={styles.formDescription}>and grab your welcome reward.</p>
-          <form className={styles.contactForm} onSubmit={handleSubmit}>
-            <input
-              type="email"
-              placeholder="Your email"
-              className={styles.input}
-              value={formData.email}
-              onChange={(e) => setFormData({ email: e.target.value })}
-              required
-            />
-            <button type="submit" className={styles.submitBtn}>SUBMIT</button>
-          </form>
-        </div>
-      </div>
-
-      <div className={styles.bottomBar}>
-        <p>© 2024 Anker Innovations. All rights reserved</p>
       </div>
     </footer>
   );
